@@ -145,3 +145,29 @@ class BodyServerCallbackTest(unittest.TestCase):
         BodyServer(object()).serve(link, lambda request: seen.append(request.command))
         self.assertEqual(seen, [Command.PING, Command.END])
         self.assertEqual(len(link.replies), 1)  # END wird nicht beantwortet
+
+
+class RobotErrorReportingTest(unittest.TestCase):
+    """Ein Hardwarefehler auf dem Roboter wird als Fehlermeldung zurückgeschickt, nicht verschwiegen."""
+
+    def test_failing_body_is_reported_to_the_host(self):
+        from body_server import BodyServer
+        from protocol import Command, LinkError, Request
+        from remote_body import RemoteBody
+
+        class BrokenBody:
+            def perform(self, move_id):
+                raise TypeError("unexpected keyword argument 'then'")
+
+        shown = []
+        server = BodyServer(BrokenBody(), lambda command, text: shown.append((command, text)))
+
+        class DirectLink:
+            def call(self, command, args, timeout_ms):
+                return server.handle(Request(1, 1, command, args))
+
+        with self.assertRaises(LinkError) as caught:
+            RemoteBody(DirectLink()).perform("laser")
+        self.assertIn("perform", str(caught.exception))
+        self.assertIn("TypeError", str(caught.exception))
+        self.assertEqual(shown[0][0], Command.PERFORM)

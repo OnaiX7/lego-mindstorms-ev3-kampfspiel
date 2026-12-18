@@ -16,6 +16,7 @@ veraltet zugestellte Nachrichten zu ignorieren.
 import json
 
 REPLY_OK = "ok"
+REPLY_ERROR_PREFIX = "Fehler bei "  # so beginnt der Antwortwert, wenn ein Roboter einen Befehl nicht ausführen konnte
 
 
 class Command:

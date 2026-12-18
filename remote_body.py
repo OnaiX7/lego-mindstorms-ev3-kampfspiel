@@ -2,7 +2,7 @@
 
 from config import CHOICE_TIMEOUT_MS, PING_TIMEOUT_MS, REPLY_TIMEOUT_MS, WALK_TIMEOUT_MS
 from fighter_body import FighterBody
-from protocol import Command
+from protocol import REPLY_ERROR_PREFIX, Command, LinkError
 
 
 class RemoteBody(FighterBody):
@@ -37,4 +37,7 @@ class RemoteBody(FighterBody):
         self._call(Command.RESULT, [has_won])
 
     def _call(self, command, args, timeout_ms=REPLY_TIMEOUT_MS):
-        return self._link.call(command, args, timeout_ms)
+        value = self._link.call(command, args, timeout_ms)
+        if isinstance(value, str) and value.startswith(REPLY_ERROR_PREFIX):
+            raise LinkError("Der Roboter meldet: " + value)
+        return value

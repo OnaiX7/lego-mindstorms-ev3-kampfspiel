@@ -96,7 +96,10 @@ class PcHostLink:
         """Sendet einen Befehl und liefert den Wert der Antwort."""
         seq = self._take_seq()
         self._publish(encode_request(self._session, seq, command, args, self._slot))
-        return self._wait_for_reply(seq, timeout_ms)
+        try:
+            return self._wait_for_reply(seq, timeout_ms)
+        except PlayerTimeout:
+            raise PlayerTimeout("{} antwortet nicht (Befehl: {}). Siehe Display des Roboters.".format(self.robot_name, command))
 
     def send_end(self):
         """Sagt dem Roboter, dass das Spiel vorbei ist (nur ein Versuch)."""

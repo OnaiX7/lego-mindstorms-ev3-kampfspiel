@@ -30,9 +30,13 @@ def run_client(local_body, screen, menu, slot):
         if request.command == Command.PING:
             screen.show_message(["Ping erhalten!", "Roboter {}".format(slot + 1), "Warte auf Start"])
 
+    def on_error(command, text):
+        screen.show_message(["Fehler bei", command, text])
+        wait(4000)
+
     try:
         screen.show_message(waiting)
-        BodyServer(local_body).serve(link, on_request)
+        BodyServer(local_body, on_error).serve(link, on_request)
         menu.wait_for_confirm()
     finally:
         link.disconnect()

@@ -72,7 +72,8 @@ class Match:
         except MatchAborted:
             pass
         except LinkError as error:
-            self.hub.fail("{} Das Spiel wurde abgebrochen.".format(error))
+            text = str(error)
+            self.hub.fail("{}{} Das Spiel wurde abgebrochen.".format(text, "" if text.endswith(".") else "."))
         except Exception as error:  # Ein Fehler soll auf der Webseite erscheinen, nicht verschwinden
             traceback.print_exc()
             self.hub.fail("Unerwarteter Fehler: {}".format(error))
