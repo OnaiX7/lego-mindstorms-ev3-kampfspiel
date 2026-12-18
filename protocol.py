@@ -1,14 +1,19 @@
-"""Nachrichtenformat zwischen Spielleiter und Mitspieler-EV3 (reiner Text).
+"""Nachrichtenformat zwischen Spielleiter und Mitspieler-EV3 (JSON-Text).
 
-Anfrage:  "<seq>;<slot>;<befehl>;<arg1>;<arg2>..."
-Antwort:  "<seq>;<slot>;<wert>"
+Anfrage (Topic "commands"):
+    {"session": 4711, "seq": 3, "receiver": 2, "command": "status", "args": [...]}
+Antwort (Topic "replies"):
+    {"session": 4711, "seq": 3, "sender": 2, "value": "ok"}
 
-`seq` zählt die Anfragen hoch und macht jede Nachricht eindeutig. `slot` ist
-der Empfänger bzw. Absender; BROADCAST richtet sich an alle EV3.
+`session` kennzeichnet einen Spieldurchlauf, `seq` zählt die Anfragen darin
+hoch. Zusammen machen sie jede Nachricht eindeutig und erlauben, doppelt oder
+veraltet zugestellte Nachrichten zu ignorieren. `receiver` ist ein Slot oder
+ALL (= alle EV3).
 """
 
-FIELD_SEPARATOR = ";"
-BROADCAST = "*"
+import json
+
+ALL = "all"
 REPLY_OK = "ok"
 
 
@@ -23,69 +28,76 @@ class Command:
 
 
 class LinkError(Exception):
-    """Die Verbindung zu einem Mitspieler ist ausgefallen."""
+    """Die Verbindung (zum Broker oder zu einem Mitspieler) ist ausgefallen."""
+
+
+class PlayerTimeout(LinkError):
+    """Ein Mitspieler hat nicht rechtzeitig geantwortet."""
 
 
 class Request:
-    def __init__(self, seq, slot, command, args):
+    def __init__(self, session, seq, receiver, command, args):
+        self.session = session
         self.seq = seq
-        self.slot = slot  # Text: Slot-Nummer oder BROADCAST
+        self.receiver = receiver
         self.command = command
         self.args = args
 
     def is_addressed_to(self, slot):
-        return self.slot == BROADCAST or self.slot == str(slot)
+        return self.receiver == ALL or self.receiver == slot
 
 
 class Reply:
-    def __init__(self, seq, slot, value):
+    def __init__(self, session, seq, sender, value):
+        self.session = session
         self.seq = seq
-        self.slot = slot
+        self.sender = sender
         self.value = value
 
 
-def encode_request(seq, slot, command, args):
-    return _join([seq, slot, command] + list(args))
+_REQUEST_FIELDS = ("session", "seq", "receiver", "command", "args")
+_REPLY_FIELDS = ("session", "seq", "sender", "value")
+
+
+def encode_request(session, seq, receiver, command, args):
+    return json.dumps({
+        "session": session,
+        "seq": seq,
+        "receiver": receiver,
+        "command": command,
+        "args": list(args),
+    })
 
 
 def decode_request(text):
-    fields = _split(text, minimum=3)
-    if fields is None:
+    data = _load(text, _REQUEST_FIELDS)
+    if data is None or not isinstance(data["args"], list):
         return None
-    seq = _parse_int(fields[0])
-    if seq is None:
-        return None
-    return Request(seq, fields[1], fields[2], fields[3:])
+    return Request(data["session"], data["seq"], data["receiver"], data["command"], data["args"])
 
 
-def encode_reply(seq, slot, value):
-    return _join([seq, slot, value])
+def encode_reply(session, seq, sender, value):
+    return json.dumps({"session": session, "seq": seq, "sender": sender, "value": value})
 
 
 def decode_reply(text):
-    fields = _split(text, minimum=3)
-    if fields is None:
+    data = _load(text, _REPLY_FIELDS)
+    if data is None:
         return None
-    seq = _parse_int(fields[0])
-    if seq is None:
-        return None
-    return Reply(seq, fields[1], fields[2])
+    return Reply(data["session"], data["seq"], data["sender"], data["value"])
 
 
-def _join(fields):
-    # Ein ';' im Inhalt würde das Format zerstören, daher wird es ersetzt.
-    return FIELD_SEPARATOR.join([str(field).replace(FIELD_SEPARATOR, ",") for field in fields])
-
-
-def _split(text, minimum):
+def _load(text, required_fields):
+    """Liest JSON und liefert das Dict, wenn es alle Pflichtfelder hat, sonst None."""
     if not text:
         return None
-    fields = text.split(FIELD_SEPARATOR)
-    return fields if len(fields) >= minimum else None
-
-
-def _parse_int(text):
     try:
-        return int(text)
+        data = json.loads(text)
     except ValueError:
         return None
+    if not isinstance(data, dict):
+        return None
+    for name in required_fields:
+        if name not in data:
+            return None
+    return data

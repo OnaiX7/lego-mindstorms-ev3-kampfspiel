@@ -1,6 +1,6 @@
 """Schnittstelle zwischen Spiellogik und dem "Körper" eines Kämpfers.
 
-Ein Körper kann ein EV3 am selben Gerät (LocalBody), ein EV3 per Bluetooth
+Ein Körper kann ein EV3 am selben Gerät (LocalBody), ein EV3 per MQTT
 (RemoteBody) oder eine Konsole am PC (tools/console_body.py) sein. Die
 Spiellogik kennt nur diese Schnittstelle.
 """

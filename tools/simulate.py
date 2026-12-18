@@ -6,7 +6,7 @@ Aufruf aus dem Projektordner:
     python -m tools.simulate --human         # Slot 0 (du) wählt per Tastatur
 
 Slot 0 nutzt direkt einen ConsoleBody. Alle anderen Slots laufen über
-RemoteBody -> LoopbackLink -> BodyServer, also durch das Bluetooth-Protokoll.
+RemoteBody -> LoopbackLink -> BodyServer, also durch das MQTT-Nachrichtenprotokoll (JSON).
 """
 
 import argparse

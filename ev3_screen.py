@@ -34,8 +34,12 @@ class Ev3Screen:
             self._screen.draw_text(_MARGIN, 26 + index * _LINE_HEIGHT, "{} {}".format(marker, item))
 
     def show_message(self, lines):
+        """Zeigt Textzeilen; zu lange Zeilen werden umgebrochen, "" ergibt eine Leerzeile."""
         self._screen.clear()
-        self._draw_lines(lines, top=30)
+        wrapped = []
+        for line in lines:
+            wrapped.extend(wrap_text(line, _CHARS_PER_LINE) if line else [""])
+        self._draw_lines(wrapped, top=30)
 
     def _draw_hp_bar(self, hp, max_hp):
         self._screen.draw_box(_BAR_LEFT, _BAR_TOP, _BAR_RIGHT, _BAR_BOTTOM)

@@ -6,7 +6,7 @@ from protocol import Command
 
 
 class RemoteBody(FighterBody):
-    """Übersetzt Methodenaufrufe in Bluetooth-Befehle und wartet auf die Antwort."""
+    """Übersetzt Methodenaufrufe in MQTT-Befehle und wartet auf die Antwort."""
 
     def __init__(self, link, slot):
         self._link = link
@@ -28,7 +28,7 @@ class RemoteBody(FighterBody):
         self._call(Command.PERFORM, [move_id])
 
     def show_result(self, has_won):
-        self._call(Command.RESULT, [1 if has_won else 0])
+        self._call(Command.RESULT, [has_won])
 
     def _call(self, command, args, timeout_ms=REPLY_TIMEOUT_MS):
         return self._link.call(self._slot, command, args, timeout_ms)
