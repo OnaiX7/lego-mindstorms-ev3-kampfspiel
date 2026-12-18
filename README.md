@@ -27,7 +27,7 @@ Drei Wege zu spielen:
 ## Das Spielfeld
 
 Aus Sicht von oben, 4 Spalten × 6 Zeilen, Felder mit schwarzem Klebeband (5 cm) abgegrenzt.
-Die Mittellinie (blau) trennt die beiden Hälften. `X` = Startfelder:
+Alle Linien sind gleich (schwarzes Band), es gibt keine besondere Mittellinie. `X` = Startfelder:
 
 ```
         Spalte 1   2   3   4
@@ -37,7 +37,7 @@ Die Mittellinie (blau) trennt die beiden Hälften. `X` = Startfelder:
    Zeile 2    │   │ X │   │   │   ← Spielleiter "Rex", schaut nach unten (Süden)
               ├───┼───┼───┼───┤
    Zeile 3    │   │   │   │   │
-              ╞═══╪═══╪═══╪═══╡   ← Mittellinie
+              ├───┼───┼───┼───┤
    Zeile 4    │   │   │   │   │
               ├───┼───┼───┼───┤
    Zeile 5    │   │ X │   │   │   ← Mitspieler "Volt", schaut nach oben (Norden)
@@ -202,7 +202,7 @@ python -m tools.simulate --human --solo        # selbst gegen den Computergegner
 ```
 
 In der Konsole werden Felder als `Spalte Zeile` ab 1 eingegeben; das Spielfeld wird als Text gezeichnet
-(`O` = du, `X` = Gegner, `+` = erlaubtes Zielfeld, `=` = Mittellinie).
+(`O` = du, `X` = Gegner, `+` = erlaubtes Zielfeld).
 Die Simulation schickt die Befehle des Mitspielers durch das echte JSON-Protokoll; die Tests spielen
 komplette Partien über `mqtt_link.py` gegen einen Broker im Arbeitsspeicher (`tests/fake_mqtt.py`),
 lassen die Webseite (`web/pc_mqtt_link.py`) gegen den echten EV3-Code (`ClientLink` + `BodyServer`) spielen,

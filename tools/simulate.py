@@ -8,7 +8,7 @@ Aufruf aus dem Projektordner:
 Slot 0 nutzt direkt einen ConsoleBody. Slot 1 läuft entweder über
 RemoteBody -> LoopbackLink -> BodyServer (also durch das MQTT-Nachrichtenprotokoll, JSON)
 oder mit --solo als ComputerBody.
-Felder werden als (Spalte, Zeile) ab 1 angezeigt; die Mittellinie liegt zwischen Zeile 3 und 4.
+Felder werden als (Spalte, Zeile) ab 1 angezeigt.
 """
 
 import argparse

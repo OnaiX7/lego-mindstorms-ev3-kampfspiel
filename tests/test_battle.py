@@ -25,7 +25,7 @@ class StartingPositionTest(unittest.TestCase):
         self.assertEqual(rex.heading, board.SOUTH)
         self.assertEqual(volt.heading, board.NORTH)
 
-    def test_starting_fields_lie_on_opposite_sides_of_the_midline(self):
+    def test_starting_fields_lie_in_opposite_halves_of_the_field(self):
         rex, volt = create_fighters()
         self.assertLess(rex.position[1], 3)
         self.assertGreaterEqual(volt.position[1], 3)

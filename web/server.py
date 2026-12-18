@@ -118,7 +118,6 @@ def _setup_info():
         "board": {
             "columns": config.BOARD_COLUMNS,
             "rows": config.BOARD_ROWS,
-            "midline": config.MIDLINE_ROW,
             "starts": [list(start_field(0)), list(start_field(1))],
             "wallDamage": config.WALL_DAMAGE,
         },

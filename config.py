@@ -3,7 +3,6 @@
 # --- Spielfeld (Ansicht von oben, wie auf der Skizze) ---
 BOARD_COLUMNS = 4
 BOARD_ROWS = 6
-MIDLINE_ROW = BOARD_ROWS // 2  # Die Mittellinie (blaues Band) liegt über dieser Zeile
 # Freie Fläche eines Feldes zwischen den Klebebändern. ANNAHME: 35 cm von links
 # nach rechts, 30 cm von oben nach unten. Bei Bedarf einfach tauschen.
 FIELD_WIDTH_CM = 35
@@ -18,9 +17,21 @@ TIME_SCALE = 100      # Zeitleiste: Wartezeit = Verzögerung * TIME_SCALE // Tem
 WAIT_DELAY = 6        # Verzögerung, wenn ein Kämpfer nur "Warten" wählt
 
 # --- MQTT (WLAN) ---
-MQTT_BROKER_IP = "192.168.0.10"  # IP-Adresse des MQTT-Brokers im eigenen Netz
-MQTT_BROKER_PORT = 1883
-MQTT_TOPIC_BASE = "ev3kampfspiel"
+# Diese Werte lassen sich in der lokalen Datei mqtt_secrets.py überschreiben (siehe unten),
+# damit sich config.py bei Updates nicht ändert.
+try:
+    import mqtt_secrets as _local
+except ImportError:
+    _local = None
+
+
+def _setting(name, default):
+    return getattr(_local, name, default)
+
+
+MQTT_BROKER_IP = _setting("MQTT_BROKER_IP", "192.168.0.10")  # IP-Adresse des MQTT-Brokers im eigenen Netz
+MQTT_BROKER_PORT = _setting("MQTT_BROKER_PORT", 1883)
+MQTT_TOPIC_BASE = _setting("MQTT_TOPIC_BASE", "ev3kampfspiel")
 PLAYER_SLOT = 1  # Im Modus "2 EV3" ist der Mitspieler-Roboter der Kämpfer mit diesem Slot
 
 
@@ -36,11 +47,8 @@ def reply_topic(slot):
 
 # Zugangsdaten stehen NICHT im Repository, sondern in der lokalen Datei
 # mqtt_secrets.py (Vorlage: mqtt_secrets.example.py). Ohne Datei: kein Login.
-try:
-    from mqtt_secrets import MQTT_USERNAME, MQTT_PASSWORD
-except ImportError:
-    MQTT_USERNAME = None
-    MQTT_PASSWORD = None
+MQTT_USERNAME = _setting("MQTT_USERNAME", None)
+MQTT_PASSWORD = _setting("MQTT_PASSWORD", None)
 
 # --- Zeiten in Millisekunden ---
 POLL_INTERVAL_MS = 20

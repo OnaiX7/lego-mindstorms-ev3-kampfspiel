@@ -146,11 +146,11 @@ class ScreenTest(unittest.TestCase):
         self.assertGreater(filled_width(100), filled_width(50))
         self.assertGreater(filled_width(1), 0)  # lebendig = mindestens 1 Pixel
 
-    def test_midline_is_drawn_thicker_between_rows_3_and_4(self):
+    def test_all_grid_lines_are_equally_thin(self):
         self.screen.show_status(self.view())
-        thick = [c for c in self.ev3.screen.calls if c[0] == "line" and c[5] > 1]
-        self.assertEqual(len(thick), 1)
-        self.assertEqual(thick[0][2], 4 + 3 * 20)
+        lines = [c for c in self.ev3.screen.calls if c[0] == "line"]
+        self.assertEqual(len(lines), 5 + 7)  # 5 senkrechte, 7 waagerechte Linien
+        self.assertEqual({c[5] for c in lines}, {1})
 
     def test_own_marker_filled_and_enemy_marker_hollow(self):
         self.screen.show_status(self.view(position=(1, 1), enemy_position=(1, 4)))

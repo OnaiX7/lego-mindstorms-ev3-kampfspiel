@@ -6,11 +6,9 @@ from fighter_body import FighterBody
 
 
 def render_board(own, enemy, allowed=()):
-    """Das Spielfeld als Text. O = du, X = Gegner, + = erlaubtes Zielfeld, = = Mittellinie."""
+    """Das Spielfeld als Text. O = du, X = Gegner, + = erlaubtes Zielfeld."""
     lines = ["    " + " ".join(str(column + 1) for column in range(BOARD_COLUMNS))]
     for row in range(BOARD_ROWS):
-        if row == BOARD_ROWS // 2:
-            lines.append("   " + "=" * (2 * BOARD_COLUMNS + 1))
         cells = [_cell_symbol((column, row), own, enemy, allowed) for column in range(BOARD_COLUMNS)]
         lines.append("{:>2}  {}".format(row + 1, " ".join(cells)))
     return "\n".join(lines)

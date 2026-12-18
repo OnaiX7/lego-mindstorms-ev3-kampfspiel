@@ -87,3 +87,34 @@ class MessagesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LocalSettingsTest(unittest.TestCase):
+    """mqtt_secrets.py darf Broker-Adresse, Topic-Basis und Login überschreiben."""
+
+    def tearDown(self):
+        import importlib
+        import sys
+        sys.modules.pop("mqtt_secrets", None)
+        importlib.reload(importlib.import_module("config"))
+
+    def reload_config_with(self, **settings):
+        import importlib
+        import sys
+        import types
+        module = types.ModuleType("mqtt_secrets")
+        module.__dict__.update(settings)
+        sys.modules["mqtt_secrets"] = module
+        return importlib.reload(importlib.import_module("config"))
+
+    def test_local_file_overrides_defaults(self):
+        config = self.reload_config_with(
+            MQTT_BROKER_IP="10.0.0.5", MQTT_TOPIC_BASE="meinclub", MQTT_USERNAME="u", MQTT_PASSWORD="p")
+        self.assertEqual((config.MQTT_BROKER_IP, config.MQTT_USERNAME, config.MQTT_PASSWORD), ("10.0.0.5", "u", "p"))
+        self.assertEqual(config.command_topic(0), "meinclub/roboter1/commands")
+        self.assertEqual(config.MQTT_BROKER_PORT, 1883)  # nicht angegeben: Standard
+
+    def test_login_only_file_keeps_default_broker(self):
+        config = self.reload_config_with(MQTT_USERNAME="u", MQTT_PASSWORD="p")
+        self.assertEqual(config.MQTT_BROKER_IP, "192.168.0.10")
+        self.assertEqual(config.reply_topic(1), "ev3kampfspiel/roboter2/replies")

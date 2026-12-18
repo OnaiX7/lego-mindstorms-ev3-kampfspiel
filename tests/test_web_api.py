@@ -73,7 +73,7 @@ class ApiTest(unittest.TestCase):
 
     def test_setup_describes_board_moves_and_characters(self):
         info = self.client.get("/api/setup").get_json()
-        self.assertEqual(info["board"], {"columns": 4, "rows": 6, "midline": 3, "starts": [[1, 1], [1, 4]], "wallDamage": 8})
+        self.assertEqual(info["board"], {"columns": 4, "rows": 6, "starts": [[1, 1], [1, 4]], "wallDamage": 8})
         self.assertEqual(set(info["moves"]), {"ram", "whirl", "siren", "laser", "repair"})
         self.assertEqual(info["moves"]["ram"]["pattern"], "melee")
         self.assertEqual(len(info["characters"]), 15)

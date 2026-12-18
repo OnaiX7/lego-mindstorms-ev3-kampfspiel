@@ -99,7 +99,7 @@ function createFloor({ interactive, mini }) {
     }
   }
   const fx = h("div", { class: "fx" });
-  floor.append(grid, h("div", { class: "midline" }), fx);
+  floor.append(grid, fx);
   return { el: floor, grid, cells, fx, tokens: [] };
 }
 
