@@ -87,6 +87,13 @@ class PerformanceTest(unittest.TestCase):
         self.ev3 = fake.FakeEv3()
         self.robot = ev3_robot.Ev3Robot(self.ev3)
 
+    def test_failing_gesture_does_not_abort_the_game(self):
+        from unittest import mock
+
+        with mock.patch.object(fake.Motor, "run_angle", side_effect=OSError("Motor blockiert")):
+            self.robot.perform("lunge", "crash")  # darf keine Ausnahme werfen
+        self.assertIn(("motor_stop", "B"), fake.state["log"])  # die Motoren werden trotzdem freigegeben
+
     def test_gesture_and_sound_play_together(self):
         self.robot.perform("lunge", "crash")
         self.assertEqual(self.ev3.speaker.beeps, [(220, 60), (110, 140)])
