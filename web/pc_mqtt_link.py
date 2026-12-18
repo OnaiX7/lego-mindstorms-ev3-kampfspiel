@@ -1,6 +1,6 @@
 """Verbindung der Webseite zu einem Roboter-EV3 über den MQTT-Broker (paho-mqtt am PC).
 
-Das ist die PC-Seite von `HostLink` aus `mqtt_link.py`: gleiche Topics, gleiches
+Das ist die PC-Seite von `HostLink` aus `mqtt_link.py`: gleiches Topic, gleiches
 Nachrichtenformat (`protocol.py`), gleiche Schnittstelle. Der EV3 braucht dafür
 keine Änderung.
 """
@@ -14,9 +14,8 @@ from config import (
     MQTT_BROKER_IP,
     MQTT_BROKER_PORT,
     MQTT_PASSWORD,
+    MQTT_TOPIC,
     MQTT_USERNAME,
-    command_topic,
-    reply_topic,
 )
 from protocol import Command, LinkError, PlayerTimeout, decode_reply, encode_request
 
@@ -89,13 +88,13 @@ class PcHostLink:
     def call(self, command, args, timeout_ms):
         """Sendet einen Befehl und liefert den Wert der Antwort."""
         seq = self._take_seq()
-        self._publish(encode_request(self._session, seq, command, args))
+        self._publish(encode_request(self._session, seq, command, args, self._slot))
         return self._wait_for_reply(seq, timeout_ms)
 
     def send_end(self):
         """Sagt dem Roboter, dass das Spiel vorbei ist (nur ein Versuch)."""
         try:
-            self._publish(encode_request(self._session, self._take_seq(), Command.END, []))
+            self._publish(encode_request(self._session, self._take_seq(), Command.END, [], self._slot))
         except LinkError:
             pass  # Das Spiel ist ohnehin zu Ende
 
@@ -116,7 +115,7 @@ class PcHostLink:
         if failed:
             self._connect_error = str(reason)
         else:
-            client.subscribe(reply_topic(self._slot), qos=_QOS_AT_LEAST_ONCE)
+            client.subscribe(MQTT_TOPIC, qos=_QOS_AT_LEAST_ONCE)
         self._ready.set()
 
     def _on_message(self, client, userdata, message):
@@ -125,7 +124,7 @@ class PcHostLink:
     def _publish(self, text):
         if self._client is None:
             raise LinkError("MQTT-Verbindung verloren")
-        info = self._client.publish(command_topic(self._slot), text, qos=_QOS_AT_LEAST_ONCE)
+        info = self._client.publish(MQTT_TOPIC, text, qos=_QOS_AT_LEAST_ONCE)
         if getattr(info, "rc", 0) != 0:
             raise LinkError("MQTT-Verbindung verloren")
 

@@ -191,8 +191,8 @@ class MatchManager:
         except PlayerTimeout:
             results[slot] = {"slot": slot, "name": name, "online": False, "error": (
                 "Keine Antwort. Läuft auf diesem EV3 das Programm und ist im Menü \"{}\" gewählt (nicht nur "
-                "gestartet)? Broker, Topic-Basis und Slot müssen auf PC und EV3 zusammenpassen "
-                "(Topic: {}).".format(_PROGRAM_NAMES[slot], config.command_topic(slot)))}
+                "gestartet)? Broker, Topic und Slot müssen auf PC und EV3 zusammenpassen "
+                "(Topic: {}).".format(_PROGRAM_NAMES[slot], config.MQTT_TOPIC))}
         except LinkError as error:
             results[slot] = {"slot": slot, "name": name, "online": False, "error": str(error)}
         finally:

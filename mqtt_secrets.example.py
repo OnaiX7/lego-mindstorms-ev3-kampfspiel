@@ -8,6 +8,6 @@ Alles hier überschreibt die Standardwerte aus `config.py`.
 
 MQTT_BROKER_IP = "192.168.0.10"    # IP-Adresse des Brokers
 MQTT_BROKER_PORT = 1883
-MQTT_TOPIC_BASE = "ev3kampfspiel"  # darunter liegen .../roboter1/... und .../roboter2/...
+MQTT_TOPIC = "ev3kampfspiel"       # ein einziges Topic für PC und beide Roboter
 MQTT_USERNAME = "dein-benutzername"  # ohne Login beide auf None setzen
 MQTT_PASSWORD = "dein-passwort"

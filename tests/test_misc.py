@@ -109,15 +109,19 @@ class LocalSettingsTest(unittest.TestCase):
 
     def test_local_file_overrides_defaults(self):
         config = self.reload_config_with(
-            MQTT_BROKER_IP="10.0.0.5", MQTT_TOPIC_BASE="meinclub", MQTT_USERNAME="u", MQTT_PASSWORD="p")
+            MQTT_BROKER_IP="10.0.0.5", MQTT_TOPIC="meinclub", MQTT_USERNAME="u", MQTT_PASSWORD="p")
         self.assertEqual((config.MQTT_BROKER_IP, config.MQTT_USERNAME, config.MQTT_PASSWORD), ("10.0.0.5", "u", "p"))
-        self.assertEqual(config.command_topic(0), "meinclub/roboter1/commands")
+        self.assertEqual(config.MQTT_TOPIC, "meinclub")
         self.assertEqual(config.MQTT_BROKER_PORT, 1883)  # nicht angegeben: Standard
+
+    def test_old_setting_name_still_works(self):
+        config = self.reload_config_with(MQTT_TOPIC_BASE="alt/topic")
+        self.assertEqual(config.MQTT_TOPIC, "alt/topic")
 
     def test_login_only_file_keeps_default_broker(self):
         config = self.reload_config_with(MQTT_USERNAME="u", MQTT_PASSWORD="p")
         self.assertEqual(config.MQTT_BROKER_IP, "192.168.0.10")
-        self.assertEqual(config.reply_topic(1), "ev3kampfspiel/roboter2/replies")
+        self.assertEqual(config.MQTT_TOPIC, "ev3kampfspiel")
 
 
 class BodyServerCallbackTest(unittest.TestCase):

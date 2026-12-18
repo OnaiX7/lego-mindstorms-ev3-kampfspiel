@@ -8,7 +8,7 @@ import time
 import types
 import unittest
 
-from config import command_topic, reply_topic
+from config import MQTT_TOPIC
 from protocol import LinkError, PlayerTimeout, decode_request, encode_reply
 from tests import fake_mqtt
 from web.match import MatchManager, SetupError, parse_setup
@@ -122,18 +122,18 @@ class PcHostLinkTest(unittest.TestCase):
         link, clients = make_link(1, responder=responder)
         link.connect()
         self.assertEqual(link.call("ping", [], 1000), "pong")
-        self.assertEqual(clients[0].subscriptions, [reply_topic(1)])
-        self.assertEqual(clients[0].published[0][0], command_topic(1))
+        self.assertEqual(clients[0].subscriptions, [MQTT_TOPIC])
+        self.assertEqual(clients[0].published[0][0], MQTT_TOPIC)
+        self.assertEqual(decode_request(clients[0].published[0][1]).robot, 1)
         self.assertEqual(clients[0].credentials, ("u", "p"))
 
-    def test_each_slot_has_its_own_topics_and_client_id(self):
+    def test_each_slot_has_its_own_client_id_and_addresses_its_robot(self):
         upper, upper_clients = make_link(0)
         lower, lower_clients = make_link(1)
         upper.connect()
         lower.connect()
-        self.assertNotEqual(command_topic(0), command_topic(1))
-        self.assertEqual(upper_clients[0].subscriptions, [reply_topic(0)])
-        self.assertEqual(lower_clients[0].subscriptions, [reply_topic(1)])
+        self.assertEqual(upper_clients[0].subscriptions, [MQTT_TOPIC])
+        self.assertEqual(lower_clients[0].subscriptions, [MQTT_TOPIC])
         self.assertNotEqual(upper_clients[0].client_id, lower_clients[0].client_id)
 
     def test_foreign_and_stale_replies_are_ignored(self):

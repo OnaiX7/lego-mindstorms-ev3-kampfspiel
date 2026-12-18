@@ -3,7 +3,6 @@ import random
 import threading
 import unittest
 
-from config import command_topic, reply_topic
 from tests import fake_mqtt
 
 mqtt_link = None  # wird erst importiert, wenn die Fake-Module installiert sind
@@ -32,7 +31,7 @@ def start_player(body):
 
 def send_raw(*messages):
     """Schickt Rohnachrichten an den Mitspieler, so als käme sie vom Spielleiter."""
-    channel = mqtt_link.MqttChannel("tester", command_topic(1), reply_topic(1))
+    channel = mqtt_link.MqttChannel("tester")
     channel.connect()
     for message in messages:
         channel.send(message)
@@ -114,8 +113,8 @@ class MqttLinkTest(unittest.TestCase):
 
         body = RecordingBody()
         thread = start_player(body)
-        message = encode_request(77, 1, "perform", ["ram"])
-        send_raw(message, message, encode_request(77, 2, "end", []))  # QoS 1 darf doppelt zustellen
+        message = encode_request(77, 1, "perform", ["ram"], 1)
+        send_raw(message, message, encode_request(77, 2, "end", [], 1))  # QoS 1 darf doppelt zustellen
         thread.join(timeout=2)
         self.assertEqual(body.calls, [("perform", "ram")])
 
@@ -125,19 +124,33 @@ class MqttLinkTest(unittest.TestCase):
         body = RecordingBody()
         thread = start_player(body)
         send_raw(
-            encode_request(1, 50, "perform", ["ram"]),
-            encode_request(2, 1, "perform", ["whirl"]),  # Spielleiter wurde neu gestartet
-            encode_request(2, 2, "end", []),
+            encode_request(1, 50, "perform", ["ram"], 1),
+            encode_request(2, 1, "perform", ["whirl"], 1),  # Spielleiter wurde neu gestartet
+            encode_request(2, 2, "end", [], 1),
         )
         thread.join(timeout=2)
         self.assertEqual(body.calls, [("perform", "ram"), ("perform", "whirl")])
+
+    def test_requests_for_the_other_robot_are_ignored(self):
+        from protocol import encode_request
+
+        body = RecordingBody()
+        thread = start_player(body)  # Roboter mit Nummer 1
+        send_raw(
+            encode_request(5, 1, "perform", ["falsch"], 0),  # gehört zum oberen Roboter
+            encode_request(5, 2, "perform", ["richtig"], 1),
+            encode_request(5, 3, "end", [], 0),  # beendet nur den oberen Roboter
+            encode_request(5, 4, "end", [], 1),
+        )
+        thread.join(timeout=2)
+        self.assertEqual(body.calls, [("perform", "richtig")])
 
     def test_garbage_messages_are_ignored(self):
         from protocol import encode_request
 
         body = RecordingBody()
         thread = start_player(body)
-        send_raw("kaputt", "{}", encode_request(1, 1, "perform", ["ram"]), encode_request(1, 2, "end", []))
+        send_raw("kaputt", "{}", encode_request(1, 1, "perform", ["ram"], 1), encode_request(1, 2, "end", [], 1))
         thread.join(timeout=2)
         self.assertEqual(body.calls, [("perform", "ram")])
 

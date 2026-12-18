@@ -31,18 +31,11 @@ def _setting(name, default):
 
 MQTT_BROKER_IP = _setting("MQTT_BROKER_IP", "192.168.0.10")  # IP-Adresse des MQTT-Brokers im eigenen Netz
 MQTT_BROKER_PORT = _setting("MQTT_BROKER_PORT", 1883)
-MQTT_TOPIC_BASE = _setting("MQTT_TOPIC_BASE", "ev3kampfspiel")
+# Ein einziges Topic für alles: PC und beide Roboter senden und empfangen darauf. Wer gemeint ist,
+# steht in der Nachricht (siehe protocol.py). Früherer Name der Einstellung: MQTT_TOPIC_BASE.
+MQTT_TOPIC = _setting("MQTT_TOPIC", _setting("MQTT_TOPIC_BASE", "ev3kampfspiel"))
 PLAYER_SLOT = 1  # Im Modus "2 EV3" ist der Mitspieler-Roboter der Kämpfer mit diesem Slot
 
-
-def command_topic(slot):
-    """Befehle an den Roboter des Kämpfers `slot` (Spielleiter bzw. Webseite -> Roboter)."""
-    return "{}/roboter{}/commands".format(MQTT_TOPIC_BASE, slot + 1)
-
-
-def reply_topic(slot):
-    """Antworten des Roboters des Kämpfers `slot`."""
-    return "{}/roboter{}/replies".format(MQTT_TOPIC_BASE, slot + 1)
 
 
 # Zugangsdaten stehen NICHT im Repository, sondern in der lokalen Datei

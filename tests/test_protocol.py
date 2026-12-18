@@ -15,7 +15,7 @@ class ProtocolTest(unittest.TestCase):
 
     def test_request_is_valid_json(self):
         data = json.loads(encode_request(1, 2, "ping", []))
-        self.assertEqual(data, {"session": 1, "seq": 2, "command": "ping", "args": []})
+        self.assertEqual(data, {"session": 1, "seq": 2, "robot": 0, "command": "ping", "args": []})
 
     def test_special_characters_survive(self):
         text = 'Treffer; "Rex" -20 \u00e4'
@@ -46,3 +46,13 @@ class ProtocolTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RobotAddressTest(unittest.TestCase):
+    def test_request_carries_the_robot_number(self):
+        self.assertEqual(decode_request(encode_request(1, 1, "ping", [], 1)).robot, 1)
+        self.assertEqual(decode_request(encode_request(1, 1, "ping", [])).robot, 0)
+
+    def test_reply_is_not_a_request_and_request_is_not_a_reply(self):
+        self.assertIsNone(decode_request(encode_reply(1, 1, "ok")))
+        self.assertIsNone(decode_reply(encode_request(1, 1, "ping", [], 1)))

@@ -109,8 +109,8 @@ Die Seite hat keinen Login: Wer sie öffnet, steuert die Roboter, also nur in ei
 verwenden. Nur für diesen PC: `--host 127.0.0.1`.
 
 **„Roboter prüfen" zeigt rot?** `python -m tools.mqtt_monitor` zeigt, was über den Broker läuft: Siehst du die
-`ping`-Befehle der Webseite (`.../commands`), aber keine Antwort (`.../replies`), läuft der EV3 nicht im
-richtigen Menüpunkt oder hat andere Einstellungen (Topic-Basis, Slot). Siehst du nichts, stimmen Broker,
+`ping`-Befehle der Webseite (Nachrichten mit `"command"`), aber keine Antwort (Nachrichten mit `"value"`),
+läuft der EV3 nicht im richtigen Menüpunkt oder hat andere Einstellungen (Topic, Slot). Siehst du nichts, stimmen Broker,
 Login oder Zugriffsrechte nicht.
 
 **Ablauf:**
@@ -166,7 +166,7 @@ fährt der Roboter „blind“ die Solldistanz.
    verbindet sich nicht selbst mit dem WLAN, nur mit dem Broker.
 3. **`umqtt.simple`** muss auf dem EV3 für MicroPython verfügbar sein.
 4. In `config.py` die Broker-Adresse eintragen: `MQTT_BROKER_IP`, bei Bedarf `MQTT_BROKER_PORT`
-   und `MQTT_TOPIC_BASE`.
+   und `MQTT_TOPIC`.
 5. Zugangsdaten: `mqtt_secrets.example.py` nach **`mqtt_secrets.py`** kopieren und Benutzer/Passwort
    eintragen (ohne Login beide auf `None`). Diese Datei steht in `.gitignore` und landet
    **nie im Repository**.
@@ -233,12 +233,13 @@ Nach jeder Aktion bleibt das Ergebnis `OUTCOME_PAUSE_MS` lesbar (beides in `conf
 
 ## MQTT-Nachrichten
 
-Jeder Roboter hat zwei Topics (`config.command_topic(slot)` / `config.reply_topic(slot)`):
-`<basis>/roboter1/commands` und `<basis>/roboter1/replies` für den oberen, `…/roboter2/…` für den unteren Roboter.
-Befehle gehen vom Spielleiter bzw. der Webseite zum Roboter, Antworten zurück. Alle Nachrichten sind JSON:
+PC und beide Roboter nutzen **ein einziges Topic** (`config.MQTT_TOPIC`), ohne Unterordner. Wer gemeint
+ist, steht in der Nachricht: `robot` ist 0 für den oberen, 1 für den unteren Roboter; jeder Roboter
+bearbeitet nur seine eigenen Befehle. Befehle gehen vom Spielleiter bzw. der Webseite zum Roboter,
+Antworten zurück. Alle Nachrichten sind JSON:
 
 ```json
-{"session": 4711, "seq": 3, "command": "walk", "args": [[[0, 350], [-90, 400]]]}
+{"session": 4711, "seq": 3, "robot": 1, "command": "walk", "args": [[[0, 350], [-90, 400]]]}
 {"session": 4711, "seq": 3, "value": "ok"}
 ```
 
@@ -249,7 +250,7 @@ Befehle: `ping`, `status`, `choose_destination`, `choose_move`, `walk`, `turn`, 
   Nachrichten werden ignoriert, ein neu gestarteter Spielleiter wird erkannt.
 - Der Spielleiter wartet auf jede Antwort (Timeouts in `config.py`), dadurch bleibt der Ablauf
   synchron. Auch das Laufen ist ein Befehl, der erst nach der Ankunft beantwortet wird.
-- Läuft auf demselben Broker ein zweites Spiel, muss es ein anderes `MQTT_TOPIC_BASE` nutzen.
+- Läuft auf demselben Broker ein zweites Spiel, muss es ein anderes `MQTT_TOPIC` nutzen.
 - Die Befehle `choose_destination` und `choose_move` (Auswahl per EV3-Tasten) braucht nur der
   Spielleiter-EV3; die Webseite entscheidet selbst und schickt dem Roboter nur Status, Fahr- und Aktionsbefehle.
 

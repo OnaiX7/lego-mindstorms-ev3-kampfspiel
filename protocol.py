@@ -1,9 +1,12 @@
 """Nachrichtenformat zwischen Spielleiter und Mitspieler-EV3 (JSON-Text).
 
-Anfrage (Topic "commands"):
-    {"session": 4711, "seq": 3, "command": "status", "args": [...]}
-Antwort (Topic "replies"):
+Alle Nachrichten laufen über dasselbe MQTT-Topic (config.MQTT_TOPIC).
+Anfrage (an Roboter `robot`, 0 = oberes Kreuz, 1 = unteres Kreuz):
+    {"session": 4711, "seq": 3, "robot": 1, "command": "status", "args": [...]}
+Antwort:
     {"session": 4711, "seq": 3, "value": "ok"}
+Jeder Roboter bearbeitet nur Anfragen mit seiner Nummer; Antworten und fremde Nachrichten
+erkennt man daran, dass ihnen "command" bzw. "value" fehlt.
 
 `session` kennzeichnet einen Spieldurchlauf, `seq` zählt die Anfragen darin
 hoch. Zusammen machen sie jede Nachricht eindeutig und erlauben, doppelt oder
@@ -36,11 +39,12 @@ class PlayerTimeout(LinkError):
 
 
 class Request:
-    def __init__(self, session, seq, command, args):
+    def __init__(self, session, seq, command, args, robot=0):
         self.session = session
         self.seq = seq
         self.command = command
         self.args = args
+        self.robot = robot
 
 
 class Reply:
@@ -54,15 +58,15 @@ _REQUEST_FIELDS = ("session", "seq", "command", "args")
 _REPLY_FIELDS = ("session", "seq", "value")
 
 
-def encode_request(session, seq, command, args):
-    return json.dumps({"session": session, "seq": seq, "command": command, "args": list(args)})
+def encode_request(session, seq, command, args, robot=0):
+    return json.dumps({"session": session, "seq": seq, "robot": robot, "command": command, "args": list(args)})
 
 
 def decode_request(text):
     data = _load(text, _REQUEST_FIELDS)
     if data is None or not isinstance(data["args"], list):
         return None
-    return Request(data["session"], data["seq"], data["command"], data["args"])
+    return Request(data["session"], data["seq"], data["command"], data["args"], data.get("robot", 0))
 
 
 def encode_reply(session, seq, value):

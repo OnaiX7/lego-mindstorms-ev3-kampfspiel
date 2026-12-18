@@ -3,12 +3,12 @@
 Aufruf am PC (im Projektordner):  python -m tools.mqtt_monitor [--broker IP]
 
 Das Programm meldet sich mit den Einstellungen aus config.py / mqtt_secrets.py an und
-hört auf alle Themen unterhalb der Topic-Basis. Dann klickst du auf der Webseite auf
+hört auf das Topic des Spiels. Dann klickst du auf der Webseite auf
 "Roboter prüfen" oder startest ein Programm auf dem EV3 und siehst:
-  - Kommt der Befehl der Webseite beim Broker an? (".../commands" mit "ping")
-  - Antwortet der Roboter? (".../replies")
+  - Kommt der Befehl der Webseite beim Broker an? (Nachricht mit "command": "ping")
+  - Antwortet der Roboter? (Nachricht mit "value")
 Siehst du Befehle, aber keine Antworten, läuft der EV3 nicht im richtigen Menüpunkt oder hat
-eine andere Topic-Basis. Siehst du gar nichts, passen Broker, Login oder Rechte nicht.
+ein anderes Topic oder einen anderen Slot. Siehst du gar nichts, passen Broker, Login oder Rechte nicht.
 """
 
 import argparse
@@ -24,7 +24,7 @@ def main():
     parser.add_argument("--port", type=int, default=config.MQTT_BROKER_PORT)
     arguments = parser.parse_args()
 
-    topic = config.MQTT_TOPIC_BASE + "/#"
+    topic = config.MQTT_TOPIC
     print("Broker: {}:{}   Login: {}   Thema: {}".format(
         arguments.broker, arguments.port, config.MQTT_USERNAME or "(keiner)", topic))
 
@@ -46,7 +46,7 @@ def main():
             print("Der Broker erlaubt dir dieses Thema NICHT (Zugriffsrechte).")
 
     def on_message(client, userdata, message):
-        print("{}  {}  {}".format(time.strftime("%H:%M:%S"), message.topic, message.payload.decode("utf-8", "replace")))
+        print("{}  {}".format(time.strftime("%H:%M:%S"), message.payload.decode("utf-8", "replace")))
 
     client.on_connect = on_connect
     client.on_subscribe = on_subscribe
