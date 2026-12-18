@@ -24,7 +24,7 @@ POSITIONS = ("oben", "unten")  # Roboter auf dem oberen bzw. unteren Kreuz
 
 
 def robot_label(slot):
-    """Name für die Anzeige: "oben", oder mit eigenem Namen "Saturn (oben)"."""
+    """Name für die Anzeige: "oben", oder mit eigenem Namen "Alpha (oben)"."""
     name = config.ROBOT_NAMES[slot]
     return name if name == POSITIONS[slot] else "{} ({})".format(name, POSITIONS[slot])
 _CONNECT_TIMEOUT_S = 5
