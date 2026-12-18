@@ -1,14 +1,18 @@
-"""Ein Kämpfer: Werte und Lebenspunkte, keine Spielregeln, keine Hardware."""
+"""Ein Kämpfer: Werte, Lebenspunkte und Stellung auf dem Feld. Keine Regeln, keine Hardware."""
 
 
 class Fighter:
-    def __init__(self, slot, name, max_hp, speed, moves):
-        self.slot = slot    # 0 = Spielleiter-EV3, 1 = Mitspieler-EV3
+    def __init__(self, slot, name, max_hp, speed, move_points, moves, position, heading):
+        self.slot = slot                # 0 = Spielleiter-EV3, 1 = Mitspieler-EV3
         self.name = name
         self.max_hp = max_hp
         self.hp = max_hp
-        self.speed = speed  # Höhere Werte handeln früher in der Runde
+        self.speed = speed              # Je höher, desto kürzer die Wartezeit zwischen den Zügen
+        self.move_points = move_points  # Wie viele Felder er pro Zug laufen darf
         self.moves = moves
+        self.position = position        # Feld (Spalte, Zeile)
+        self.heading = heading          # Blickrichtung des Roboters (siehe board.py)
+        self.time = 0                   # Zeitleiste: wer die kleinste Zeit hat, ist dran
 
     @property
     def is_alive(self):

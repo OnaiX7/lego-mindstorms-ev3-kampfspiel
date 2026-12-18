@@ -1,8 +1,8 @@
-"""Der Spielablauf: fragt die Spieler, wendet die Regeln an, steuert die Displays."""
+"""Der Spielablauf: Zug für Zug nach der Zeitleiste, mit Laufen und Fähigkeiten."""
 
 import messages
-from battle import PlannedAction
 from config import OUTCOME_PAUSE_MS
+from status_view import StatusView
 
 
 def _no_pause(milliseconds):
@@ -19,43 +19,74 @@ class Game:
         self._fighters = battle.fighters
         self._bodies = bodies
         self._pause = pause
-        self._round = 0
 
     def play(self):
         self._show_same_status("Kampf beginnt!")
         while self._battle.winner() is None:
-            self._play_round()
+            self._play_turn(self._battle.next_fighter())
         self._announce_winner()
 
-    def _play_round(self):
-        self._round += 1
-        self._show_same_status("Runde {}".format(self._round))
-        actions = [self._ask_for_action(fighter) for fighter in self._fighters]
-        for action in self._battle.order_by_speed(actions):
-            if self._battle.winner() is not None:
-                break  # Der Gegner ist schon besiegt, die zweite Aktion entfällt
-            self._execute(action)
+    def _play_turn(self, fighter):
+        self._show_status(lambda viewer: messages.turn_banner(fighter, viewer))
+        self._move_phase(fighter)
+        move = self._choose_move(fighter)
+        if move is not None:
+            self._use_move(fighter, move)
+        self._battle.end_turn(fighter, move)
 
-    def _ask_for_action(self, fighter):
-        move_names = [move.name for move in fighter.moves]
-        move = fighter.moves[self._bodies[fighter.slot].choose_move(move_names)]
-        return PlannedAction(fighter, move)
+    # --- Laufen -----------------------------------------------------------
 
-    def _execute(self, action):
-        self._show_status(lambda viewer: messages.announcement(action, viewer))
-        self._bodies[action.fighter.slot].perform(action.move.id)
-        result = self._battle.resolve(action)
+    def _move_phase(self, fighter):
+        body = self._bodies[fighter.slot]
+        paths = self._battle.reachable_fields(fighter)
+        opponent = self._battle.opponent_of(fighter)
+        destination = body.choose_destination(fighter.position, opponent.position, sorted(paths))
+        if destination == fighter.position or destination not in paths:
+            return
+        self._show_status(lambda viewer: messages.movement(fighter, viewer))
+        body.walk(self._battle.move(fighter, paths[destination]))
+        self._show_status(lambda viewer: messages.turn_banner(fighter, viewer))
+
+    # --- Fähigkeiten ------------------------------------------------------
+
+    def _choose_move(self, fighter):
+        """Die gewählte Fähigkeit, oder None für "Warten"."""
+        usable = self._battle.usable_moves(fighter)
+        names = [move.name for move in usable] + [messages.WAIT_LABEL]
+        index = self._bodies[fighter.slot].choose_move(names)
+        return usable[index] if index < len(usable) else None
+
+    def _use_move(self, fighter, move):
+        body = self._bodies[fighter.slot]
+        if not move.is_heal:
+            angle = self._battle.face_opponent(fighter)
+            if angle:
+                body.turn(angle)
+        self._show_status(lambda viewer: messages.announcement(fighter, move, viewer))
+        body.perform(move.id)
+        result = self._battle.resolve(fighter, move)
+        if result.push_legs:
+            self._bodies[result.target.slot].walk(result.push_legs)
         self._show_same_status(messages.outcome(result))
         self._pause(OUTCOME_PAUSE_MS)
+
+    # --- Anzeige ----------------------------------------------------------
 
     def _show_same_status(self, text):
         self._show_status(lambda viewer: text)
 
     def _show_status(self, text_for_viewer):
         for fighter in self._fighters:
-            self._bodies[fighter.slot].show_status(
-                fighter.name, fighter.hp, fighter.max_hp, text_for_viewer(fighter)
+            opponent = self._battle.opponent_of(fighter)
+            view = StatusView(
+                fighter.name,
+                fighter.hp,
+                fighter.max_hp,
+                fighter.position,
+                opponent.position,
+                text_for_viewer(fighter),
             )
+            self._bodies[fighter.slot].show_status(view)
 
     def _announce_winner(self):
         winner = self._battle.winner()

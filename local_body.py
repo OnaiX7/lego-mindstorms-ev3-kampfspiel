@@ -11,11 +11,20 @@ class LocalBody(FighterBody):
         self._screen = screen
         self._menu = menu
 
-    def show_status(self, name, hp, max_hp, action_text):
-        self._screen.show_status(name, hp, max_hp, action_text)
+    def show_status(self, view):
+        self._screen.show_status(view)
+
+    def choose_destination(self, own, enemy, allowed):
+        return self._menu.choose_field(own, enemy, allowed)
 
     def choose_move(self, move_names):
         return self._menu.choose("Aktion waehlen", move_names)
+
+    def walk(self, legs):
+        self._robot.walk(legs)
+
+    def turn(self, degrees):
+        self._robot.turn(degrees)
 
     def perform(self, move_id):
         move = get_move(move_id)

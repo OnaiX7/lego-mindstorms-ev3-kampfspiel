@@ -2,7 +2,14 @@
 
 
 def wrap_text(text, width):
-    """Teilt `text` an Leerzeichen in Zeilen mit höchstens `width` Zeichen."""
+    """Teilt `text` in Zeilen mit höchstens `width` Zeichen. "\\n" erzwingt einen Umbruch."""
+    lines = []
+    for paragraph in text.split("\n"):
+        lines.extend(_wrap_paragraph(paragraph, width))
+    return lines
+
+
+def _wrap_paragraph(text, width):
     lines = []
     current = ""
     for word in text.split(" "):

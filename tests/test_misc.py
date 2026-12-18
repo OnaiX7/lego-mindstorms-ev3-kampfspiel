@@ -1,19 +1,20 @@
 import unittest
 
-from battle import PlannedAction
-from messages import announcement, outcome
 from battle import Battle
-from moves import MOVES
+from messages import announcement, movement, outcome, turn_banner
+from moves import get_move
 from roster import create_fighters
+from status_view import StatusView, status_from_args
 from text_wrap import wrap_text
+from tests.helpers import ScriptedRng
 
 
 class WrapTextTest(unittest.TestCase):
     def test_short_text_stays_on_one_line(self):
-        self.assertEqual(wrap_text("Daneben!", 21), ["Daneben!"])
+        self.assertEqual(wrap_text("Daneben!", 10), ["Daneben!"])
 
     def test_wraps_at_word_boundary(self):
-        self.assertEqual(wrap_text("Treffer! Volt -20 Besiegt!", 21), ["Treffer! Volt -20", "Besiegt!"])
+        self.assertEqual(wrap_text("Treffer! Volt -20", 10), ["Treffer!", "Volt -20"])
 
     def test_overlong_word_is_cut(self):
         self.assertEqual(wrap_text("abcdefghij", 4), ["abcd"])
@@ -21,59 +22,67 @@ class WrapTextTest(unittest.TestCase):
     def test_empty_text(self):
         self.assertEqual(wrap_text("", 10), [])
 
+    def test_newline_forces_a_break(self):
+        self.assertEqual(wrap_text("Treffer!\nWand -8 Besiegt!", 10), ["Treffer!", "Wand -8", "Besiegt!"])
+
 
 class RosterTest(unittest.TestCase):
     def test_two_fighters_with_matching_slots(self):
-        fighters = create_fighters()
-        self.assertEqual([fighter.slot for fighter in fighters], [0, 1])
+        self.assertEqual([fighter.slot for fighter in create_fighters()], [0, 1])
 
-    def test_every_fighter_has_a_heal_and_an_attack(self):
+    def test_every_fighter_can_heal_and_attack(self):
         for fighter in create_fighters():
-            kinds = set(move.kind for move in fighter.moves)
-            self.assertEqual(kinds, {"damage", "heal"})
+            self.assertEqual({move.is_heal for move in fighter.moves}, {True, False})
 
-    def test_move_names_fit_on_screen(self):
-        for move in MOVES.values():
-            self.assertLessEqual(len(move.name), 10)
-            self.assertTrue(all(ord(c) < 128 for c in move.name))
+    def test_fighters_start_at_time_zero(self):
+        self.assertEqual([fighter.time for fighter in create_fighters()], [0, 0])
+
+
+class StatusViewTest(unittest.TestCase):
+    def test_roundtrip_through_json_style_lists(self):
+        view = StatusView("Rex", 80, 100, (1, 2), (3, 4), "Treffer!\nWand -8")
+        args = view.to_args()
+        self.assertEqual(args[3], [1, 2])  # als Liste, damit JSON sie überträgt
+        restored = status_from_args(args)
+        self.assertEqual(
+            (restored.name, restored.hp, restored.max_hp, restored.position, restored.enemy_position, restored.text),
+            ("Rex", 80, 100, (1, 2), (3, 4), "Treffer!\nWand -8"),
+        )
 
 
 class MessagesTest(unittest.TestCase):
     def setUp(self):
-        self.fighters = create_fighters()
-        self.battle = Battle(self.fighters, rng=_AlwaysHitRng())
+        self.rex, self.volt = create_fighters()
+        self.battle = Battle([self.rex, self.volt], ScriptedRng(*([0] * 10)))
 
-    def test_attacker_sees_move_others_see_who_attacks(self):
-        action = PlannedAction(self.fighters[0], MOVES["ram"])
-        self.assertEqual(announcement(action, self.fighters[0]), "Rammen!")
-        self.assertEqual(announcement(action, self.fighters[1]), "Rex nutzt Rammen")
+    def test_turn_banner_and_movement(self):
+        self.assertEqual(turn_banner(self.rex, self.rex), "Dein Zug!")
+        self.assertEqual(turn_banner(self.rex, self.volt), "Rex ist dran")
+        self.assertEqual(movement(self.rex, self.rex), "Du laeufst")
+        self.assertEqual(movement(self.rex, self.volt), "Rex laeuft")
 
-    def test_outcome_texts(self):
-        hit = self.battle.resolve(PlannedAction(self.fighters[0], MOVES["ram"]))
-        self.assertEqual(outcome(hit), "Treffer! Volt -20")
-        self.fighters[1].hp = 1
-        kill = self.battle.resolve(PlannedAction(self.fighters[0], MOVES["ram"]))
-        self.assertEqual(outcome(kill), "Treffer! Volt -1 Besiegt!")
+    def test_announcement(self):
+        ram = get_move("ram")
+        self.assertEqual(announcement(self.rex, ram, self.rex), "Rammen!")
+        self.assertEqual(announcement(self.rex, ram, self.volt), "Rex nutzt Rammen")
+
+    def test_hit_text(self):
+        self.rex.position, self.volt.position = (1, 2), (1, 3)
+        result = self.battle.resolve(self.rex, get_move("ram"))
+        self.assertEqual(outcome(result), "Treffer! Volt -20")
+
+    def test_wall_and_defeat_texts(self):
+        self.rex.position, self.volt.position = (1, 4), (1, 5)
+        result = self.battle.resolve(self.rex, get_move("ram"))
+        self.assertEqual(outcome(result), "Treffer! Volt -20\nWand -8")
+        self.volt.hp = 5
+        kill = self.battle.resolve(self.rex, get_move("ram"))
+        self.assertEqual(outcome(kill), "Treffer! Volt -5\nBesiegt!")
 
     def test_heal_text(self):
-        self.fighters[0].hp = 50
-        heal = self.battle.resolve(PlannedAction(self.fighters[0], MOVES["repair"]))
-        self.assertEqual(outcome(heal), "Rex +25 HP")
-
-    def test_miss_text(self):
-        self.battle = Battle(self.fighters, rng=_NeverHitRng())
-        miss = self.battle.resolve(PlannedAction(self.fighters[0], MOVES["ram"]))
-        self.assertEqual(outcome(miss), "Daneben!")
-
-
-class _AlwaysHitRng:
-    def randint(self, low, high):
-        return 1 if low == 1 else 0  # Trefferwurf 1, Schwankung 0
-
-
-class _NeverHitRng:
-    def randint(self, low, high):
-        return 101
+        self.rex.hp = 50
+        result = self.battle.resolve(self.rex, get_move("repair"))
+        self.assertEqual(outcome(result), "Rex +25 HP")
 
 
 if __name__ == "__main__":

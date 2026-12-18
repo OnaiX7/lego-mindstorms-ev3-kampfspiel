@@ -1,22 +1,41 @@
-"""Die Hardware des Roboters: Motoren (Gesten) und Lautsprecher (Sounds).
+"""Die Hardware des Roboters: Fahrwerk, Farbsensor, Gesten und Lautsprecher.
 
-Anpassen an den eigenen Roboter: Ports und die Tabellen GESTURES / SOUNDS.
-Fehlt ein Motor, wird die Geste einfach übersprungen - der Sound läuft trotzdem.
+Anpassen an den eigenen Roboter: die Konstanten direkt unten und die Tabellen
+GESTURES / SOUNDS. Fehlt ein Gerät, wird die Funktion einfach übersprungen:
+ohne Motoren gibt es nur Sounds, ohne Farbsensor fährt der Roboter "blind"
+die Solldistanz.
+
+Fahren auf dem Spielfeld: Der Roboter startet in der Feldmitte und fährt
+geradeaus, bis der Farbsensor das schwarze Klebeband sieht und danach wieder
+verlässt. Von dieser Bandkante aus fährt er ein festes Stück bis zur nächsten
+Feldmitte. So summieren sich Fahrfehler nicht über mehrere Felder auf.
 """
 
-from pybricks.ev3devices import Motor
+from pybricks.ev3devices import ColorSensor, Motor
 from pybricks.parameters import Port, Stop
+from pybricks.robotics import DriveBase
 from pybricks.tools import wait
 
+from config import TAPE_WIDTH_CM
 from performance import Gesture, Sound
 
+# --- Anschlüsse und Maße des Roboters (an den eigenen Bau anpassen!) ---
 LEFT_MOTOR_PORT = Port.B
 RIGHT_MOTOR_PORT = Port.C
+COLOR_SENSOR_PORT = Port.S3
+WHEEL_DIAMETER_MM = 56
+AXLE_TRACK_MM = 114       # Abstand der Radmitten
+SENSOR_OFFSET_MM = 80     # Abstand des Farbsensors vor der Radachse
+TAPE_REFLECTION_MAX = 20  # Reflexion in %: darunter gilt der Boden als schwarzes Band
+DRIVE_SPEED_MM_S = 120
+
+TAPE_WIDTH_MM = TAPE_WIDTH_CM * 10
+_POLL_MS = 10
 
 # Gesten als Abfolge von Schritten: (Grad links, Grad rechts, Tempo in Grad/s).
 GESTURES = {
     Gesture.NONE: (),
-    Gesture.LUNGE: ((540, 540, 700), (-540, -540, 400)),
+    Gesture.LUNGE: ((360, 360, 700), (-360, -360, 400)),
     Gesture.SPIN: ((720, -720, 800), (-720, 720, 800)),
     Gesture.SHAKE: ((90, -90, 600), (-180, 180, 600), (180, -180, 600), (-90, 90, 600)),
     Gesture.BOW: ((-120, -120, 200), (120, 120, 200)),
@@ -40,8 +59,51 @@ _SETTLE_MS = 50  # Reserve, bis ein Motor wirklich steht
 class Ev3Robot:
     def __init__(self, ev3):
         self._speaker = ev3.speaker
-        self._left = _connect_motor(LEFT_MOTOR_PORT)
-        self._right = _connect_motor(RIGHT_MOTOR_PORT)
+        self._left = _connect(Motor, LEFT_MOTOR_PORT)
+        self._right = _connect(Motor, RIGHT_MOTOR_PORT)
+        self._sensor = _connect(ColorSensor, COLOR_SENSOR_PORT)
+        self._drive = None
+        if self._left is not None and self._right is not None:
+            self._drive = DriveBase(self._left, self._right, WHEEL_DIAMETER_MM, AXLE_TRACK_MM)
+
+    # --- Laufen -----------------------------------------------------------
+
+    def walk(self, legs):
+        """Fährt Feld für Feld: je [Drehwinkel in Grad, Abstand zur nächsten Feldmitte in mm]."""
+        for degrees, pitch_mm in legs:
+            self.turn(degrees)
+            self._drive_one_field(pitch_mm)
+
+    def turn(self, degrees):
+        if self._drive is not None and degrees:
+            self._drive.turn(degrees)
+
+    def _drive_one_field(self, pitch_mm):
+        if self._drive is None:
+            return
+        if self._sensor is None:
+            self._drive.straight(pitch_mm)  # blind: nur die Solldistanz
+            return
+        self._drive.drive(DRIVE_SPEED_MM_S, 0)
+        found_tape = self._drive_until(on_tape=True, limit_mm=pitch_mm)
+        left_tape = found_tape and self._drive_until(on_tape=False, limit_mm=2 * TAPE_WIDTH_MM)
+        self._drive.stop(Stop.BRAKE)
+        if left_tape:  # Der Sensor steht jetzt an der hinteren Bandkante.
+            self._drive.straight((pitch_mm - TAPE_WIDTH_MM) // 2 + SENSOR_OFFSET_MM)
+
+    def _drive_until(self, on_tape, limit_mm):
+        """Wartet beim Fahren, bis der Sensor Band sieht bzw. verlässt. False, wenn nach `limit_mm` nichts kam."""
+        start = self._drive.distance()
+        while self._sees_tape() != on_tape:
+            if abs(self._drive.distance() - start) > limit_mm:
+                return False
+            wait(_POLL_MS)
+        return True
+
+    def _sees_tape(self):
+        return self._sensor.reflection() < TAPE_REFLECTION_MAX
+
+    # --- Gesten und Sounds ------------------------------------------------
 
     def perform(self, gesture, sound):
         """Spielt Geste und Sound gleichzeitig ab (der Sound läuft zum ersten Schritt)."""
@@ -57,9 +119,6 @@ class Ev3Robot:
         else:
             self._play_tones(tones)
         self._release_motors()
-
-    def play_sound(self, sound):
-        self._play_tones(SOUNDS[sound])
 
     def _start_step(self, step):
         left_degrees, right_degrees, speed = step
@@ -78,10 +137,10 @@ class Ev3Robot:
                 motor.stop()
 
 
-def _connect_motor(port):
+def _connect(device_class, port):
     try:
-        return Motor(port)
-    except OSError:  # an diesem Port hängt kein Motor
+        return device_class(port)
+    except OSError:  # an diesem Port hängt kein passendes Gerät
         return None
 
 

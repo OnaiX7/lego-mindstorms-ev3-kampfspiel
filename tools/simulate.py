@@ -8,6 +8,7 @@ Aufruf aus dem Projektordner:
 Slot 0 nutzt direkt einen ConsoleBody. Slot 1 läuft entweder über
 RemoteBody -> LoopbackLink -> BodyServer (also durch das MQTT-Nachrichtenprotokoll, JSON)
 oder mit --solo als ComputerBody.
+Felder werden als (Spalte, Zeile) ab 1 angezeigt; die Mittellinie liegt zwischen Zeile 3 und 4.
 """
 
 import argparse
@@ -22,11 +23,12 @@ from tools.console_body import ConsoleBody
 from tools.loopback_link import LoopbackLink
 
 
-def build_bodies(fighters, human, verbose=True, solo=False):
-    host_body = ConsoleBody(fighters[0].name, human=human, verbose=verbose)
+def build_bodies(battle, human, verbose=True, solo=False):
+    first, second = battle.fighters
+    host_body = ConsoleBody(first.name, human=human, verbose=verbose)
     if solo:
-        return [host_body, ComputerBody(fighters[1], pause=_no_pause)]
-    player_console = ConsoleBody(fighters[1].name, verbose=verbose)
+        return [host_body, ComputerBody(second, battle, _no_pause)]
+    player_console = ConsoleBody(second.name, verbose=verbose)
     return [host_body, RemoteBody(LoopbackLink(BodyServer(player_console)))]
 
 
@@ -40,8 +42,8 @@ def main():
     parser.add_argument("--solo", action="store_true", help="Slot 1 ist der Computergegner")
     args = parser.parse_args()
 
-    fighters = create_fighters()
-    Game(Battle(fighters), build_bodies(fighters, args.human, solo=args.solo)).play()
+    battle = Battle(create_fighters())
+    Game(battle, build_bodies(battle, args.human, solo=args.solo)).play()
 
 
 if __name__ == "__main__":

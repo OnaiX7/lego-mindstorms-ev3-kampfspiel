@@ -41,12 +41,22 @@ class RecordingBody:
     def __init__(self):
         self.calls = []
 
-    def show_status(self, name, hp, max_hp, action_text):
-        self.calls.append(("status", name, hp, max_hp, action_text))
+    def show_status(self, view):
+        self.calls.append(("status", view.name, view.hp, view.position, view.enemy_position, view.text))
+
+    def choose_destination(self, own, enemy, allowed):
+        self.calls.append(("choose_destination", own, enemy, allowed))
+        return allowed[-1]
 
     def choose_move(self, names):
         self.calls.append(("choose_move", list(names)))
         return 2
+
+    def walk(self, legs):
+        self.calls.append(("walk", legs))
+
+    def turn(self, degrees):
+        self.calls.append(("turn", degrees))
 
     def perform(self, move_id):
         self.calls.append(("perform", move_id))
@@ -63,13 +73,17 @@ class MqttLinkTest(unittest.TestCase):
 
     def test_commands_reach_the_player_and_replies_come_back(self):
         from remote_body import RemoteBody
+        from status_view import StatusView
 
         body = RecordingBody()
         thread = start_player(body)
         remote = RemoteBody(self.host)
 
         remote.ping()
-        remote.show_status("Rex", 80, 100, "Treffer! -20")
+        remote.show_status(StatusView("Rex", 80, 100, (1, 2), (1, 4), "Treffer!\nWand -8"))
+        destination = remote.choose_destination((1, 1), (1, 4), [(1, 1), (1, 2), (2, 1)])
+        remote.walk([[0, 350], [-90, 400]])
+        remote.turn(180)
         remote.perform("ram")
         self.assertEqual(remote.choose_move(["A", "B", "C"]), 2)
         remote.show_result(True)
@@ -77,8 +91,12 @@ class MqttLinkTest(unittest.TestCase):
         thread.join(timeout=2)
 
         self.assertFalse(thread.is_alive())
+        self.assertEqual(destination, (2, 1))  # Tupel, obwohl JSON Listen überträgt
         self.assertEqual(body.calls, [
-            ("status", "Rex", 80, 100, "Treffer! -20"),
+            ("status", "Rex", 80, (1, 2), (1, 4), "Treffer!\nWand -8"),
+            ("choose_destination", (1, 1), (1, 4), [(1, 1), (1, 2), (2, 1)]),
+            ("walk", [[0, 350], [-90, 400]]),
+            ("turn", 180),
             ("perform", "ram"),
             ("choose_move", ["A", "B", "C"]),
             ("result", True),
@@ -124,28 +142,31 @@ class MqttLinkTest(unittest.TestCase):
 
     def test_complete_game_over_mqtt(self):
         from battle import Battle
+        from computer_player import ComputerBody
         from game import Game
         from remote_body import RemoteBody
         from roster import create_fighters
-        from tools.console_body import ConsoleBody
 
-        class Result(ConsoleBody):
-            def __init__(self):
-                ConsoleBody.__init__(self, "x", verbose=False)
-                self.outcome = None
+        class RecordingComputer(ComputerBody):
+            """Spielt selbst (Computer) und merkt sich das Ergebnis. Im Spiel säße hier ein Mensch."""
+
+            outcome = None
 
             def show_result(self, has_won):
                 self.outcome = has_won
+
+        def no_pause(milliseconds):
+            pass
 
         for seed in range(5):
             fake_mqtt.install()
             self.host = mqtt_link.HostLink()
             self.host.connect()
             random.seed(seed)
-            fighters = create_fighters()
-            host_body, player_body = Result(), Result()
+            battle = Battle(create_fighters())
+            host_body = RecordingComputer(battle.fighters[0], battle, no_pause)
+            player_body = RecordingComputer(battle.fighters[1], battle, no_pause)
             thread = start_player(player_body)
-            battle = Battle(fighters)
 
             Game(battle, [host_body, RemoteBody(self.host)]).play()
             self.host.send_end()
@@ -153,8 +174,8 @@ class MqttLinkTest(unittest.TestCase):
 
             winner = battle.winner()
             self.assertIsNotNone(winner)
-            self.assertEqual(host_body.outcome, fighters[0] is winner)
-            self.assertEqual(player_body.outcome, fighters[1] is winner)
+            self.assertEqual(host_body.outcome, battle.fighters[0] is winner)
+            self.assertEqual(player_body.outcome, battle.fighters[1] is winner)
 
 
 if __name__ == "__main__":
