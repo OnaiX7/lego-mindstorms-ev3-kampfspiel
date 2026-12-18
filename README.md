@@ -138,8 +138,8 @@ können zwei Geräte gegeneinander spielen.
 
 1. Broker, WLAN und `mqtt_secrets.py` wie unter „Voraussetzungen“ einrichten. Der PC muss den Broker
    erreichen (läuft er auf demselben PC, geht `--broker 127.0.0.1`).
-2. Auf dem **oberen** Roboter im EV3-Menü **„Web: Roboter oben“** starten, auf dem **unteren**
-   **„Mitspieler unten“**. Beide warten dann auf Befehle.
+2. Auf dem **oberen** Roboter im EV3-Menü **„Web oben“** starten, auf dem **unteren**
+   **„Web unten“**. Beide warten dann auf Befehle.
 3. Auf der Webseite „Mit Robotern“ wählen. Die Roboter fahren, drehen, spielen Geste und Sound ihrer
    Fähigkeit und zeigen Feld, HP und Aktion auf ihrem Display; die Webseite wartet auf jeden Befehl.
    Sieht der Browser „Roboter fährt …“, ist der Roboter noch unterwegs.
@@ -176,8 +176,8 @@ fährt der Roboter „blind“ die Solldistanz.
    eintragen (ohne Login beide auf `None`). Diese Datei steht in `.gitignore` und landet
    **nie im Repository**.
 6. Den **gesamten Ordner** (ohne `tests/`, `tools/` und `web/`, mit deiner `mqtt_secrets.py`) auf **beide**
-   EV3 laden und starten. Mit Webseite: oben „Web: Roboter oben“, unten „Mitspieler unten“.
-   Ohne Webseite: ein EV3 „Spielleiter oben“, der andere „Mitspieler unten“. Die Reihenfolge ist egal,
+   EV3 laden und starten. Mit Webseite: oben „Web oben“, unten „Web unten“.
+   Ohne Webseite: ein EV3 „Spielleiter oben“, der andere „Web unten“. Die Reihenfolge ist egal,
    der Spielleiter wartet auf den Mitspieler.
 
 **Bedienung:** Hoch/Runter = Menü, Pfeiltasten = Cursor auf dem Spielfeld, Mittlere Taste = bestätigen.

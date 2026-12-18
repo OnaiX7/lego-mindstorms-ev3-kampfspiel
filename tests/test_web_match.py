@@ -267,7 +267,7 @@ class LiveMatchTest(unittest.TestCase):
         with self.assertRaises(LinkError) as caught:
             manager.start(computer_setup("live"))
         self.assertIn("Roboter unten", str(caught.exception))
-        self.assertIn("Mitspieler unten", str(caught.exception))
+        self.assertIn("Web unten", str(caught.exception))
         self.assertNotIn("Roboter oben antwortet", str(caught.exception))
         self.assertIsNone(manager.match)
 
@@ -277,7 +277,7 @@ class LiveMatchTest(unittest.TestCase):
         upper, lower = manager.check_robots()
         self.assertFalse(upper["online"])
         self.assertIn("Keine Antwort", upper["error"])
-        self.assertIn("Web: Roboter oben", upper["error"])
+        self.assertIn("Web oben", upper["error"])
         self.assertEqual((lower["online"], lower["name"]), (True, "unten"))
 
 

@@ -204,4 +204,4 @@ class MatchManager:
             link.disconnect()
 
 
-_PROGRAM_NAMES = ("Web: Roboter oben", "Mitspieler unten")
+_PROGRAM_NAMES = ("Web oben", "Web unten")

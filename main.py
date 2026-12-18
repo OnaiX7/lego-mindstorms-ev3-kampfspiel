@@ -46,10 +46,10 @@ def run_mqtt_test_mode(local_body, screen, menu):
 
 # (Menütext, Programmablauf) -- alle Abläufe haben dieselbe Signatur
 _MODES = (
+    ("Web oben", run_upper_robot),      # Roboter auf dem oberen Kreuz, von der Webseite gesteuert
+    ("Web unten", run_lower_robot),     # Roboter auf dem unteren Kreuz (auch der Mitspieler im 2-EV3-Modus)
     ("Gegen Computer", run_solo_mode),
     ("Spielleiter oben", run_host_mode),
-    ("Mitspieler unten", run_lower_robot),
-    ("Web: Roboter oben", run_upper_robot),
     ("MQTT-Test", run_mqtt_test_mode),
 )
 

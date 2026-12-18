@@ -57,8 +57,8 @@ class _Device:
 
 
 class Motor(_Device):
-    def run_angle(self, speed, angle, then=Stop.HOLD, wait=True):
-        state["log"].append(("run_angle", self.port, speed, angle))
+    def run_angle(self, speed, rotation_angle, stop_type=Stop.HOLD, wait=True):  # wie Pybricks 2.x
+        state["log"].append(("run_angle", self.port, speed, rotation_angle))
 
     def stop(self):
         state["log"].append(("motor_stop", self.port))

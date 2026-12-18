@@ -121,11 +121,12 @@ class Ev3Robot:
         self._release_motors()
 
     def _start_step(self, step):
+        # Positionsargumente (Stop-Art, wait): in Pybricks 2.x heißt der Parameter stop_type, ab 3.x then.
         left_degrees, right_degrees, speed = step
         if self._left is not None:
-            self._left.run_angle(speed, left_degrees, then=Stop.HOLD, wait=False)
+            self._left.run_angle(speed, left_degrees, Stop.HOLD, False)
         if self._right is not None:
-            self._right.run_angle(speed, right_degrees, then=Stop.HOLD, wait=False)
+            self._right.run_angle(speed, right_degrees, Stop.HOLD, False)
 
     def _play_tones(self, tones):
         for frequency, duration in tones:  # beep() blockiert für die Tondauer
