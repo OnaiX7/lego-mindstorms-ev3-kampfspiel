@@ -38,6 +38,10 @@ class ButtonMenu:
             else:
                 cursor = _moved_cursor(cursor, button)
 
+    def center_pressed(self):
+        """Ob die Mitteltaste gerade gedrückt ist (wartet nicht)."""
+        return Button.CENTER in self._buttons.pressed()
+
     def wait_for_confirm(self):
         """Wartet, bis die Mitteltaste gedrückt wurde."""
         while self._wait_for_press() != Button.CENTER:

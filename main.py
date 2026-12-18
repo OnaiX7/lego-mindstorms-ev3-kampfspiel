@@ -37,12 +37,20 @@ def run_lower_robot(local_body, screen, menu):
     run_client(local_body, screen, menu, PLAYER_SLOT)
 
 
+def run_mqtt_test_mode(local_body, screen, menu):
+    """Nur Nachrichten hin- und herschicken, ohne Spiel (Fehlersuche)."""
+    from config import PLAYER_SLOT
+    from mqtt_test_app import run_mqtt_test
+    run_mqtt_test(screen, menu, PLAYER_SLOT)
+
+
 # (Menütext, Programmablauf) -- alle Abläufe haben dieselbe Signatur
 _MODES = (
     ("Gegen Computer", run_solo_mode),
     ("Spielleiter oben", run_host_mode),
     ("Mitspieler unten", run_lower_robot),
     ("Web: Roboter oben", run_upper_robot),
+    ("MQTT-Test", run_mqtt_test_mode),
 )
 
 

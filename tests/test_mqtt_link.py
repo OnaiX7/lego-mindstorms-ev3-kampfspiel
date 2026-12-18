@@ -194,3 +194,46 @@ class MqttLinkTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MqttTestAppTest(unittest.TestCase):
+    """Der Menüpunkt "MQTT-Test": sendet regelmäßig und zeigt gesendete und empfangene Nachrichten."""
+
+    def test_sends_receives_and_ends_with_the_center_button(self):
+        import json
+
+        from config import MQTT_TOPIC
+        import mqtt_test_app
+
+        class Screen:
+            def __init__(self):
+                self.messages = []
+
+            def show_message(self, lines):
+                self.messages.append(list(lines))
+
+        class Menu:
+            def __init__(self):
+                self.polls = 0
+
+            def center_pressed(self):
+                self.polls += 1
+                if self.polls == 5:  # mitten im Test kommt eine Nachricht vom PC
+                    pc = mqtt_link.MqttChannel("pc-tester")
+                    pc.connect()
+                    pc.send(json.dumps({"test": "pc", "n": 1}))
+                return self.polls > 12
+
+        screen, menu = Screen(), Menu()
+        listener = mqtt_link.MqttChannel("beobachter")
+        listener.connect()
+        mqtt_test_app.run_mqtt_test(screen, menu, 1)
+        sent = []
+        while True:
+            text = listener.receive()
+            if text is None:
+                break
+            sent.append(json.loads(text))
+        self.assertIn({"test": "ev3-roboter2", "n": 1}, sent)
+        self.assertTrue(any("Empfangen: 1" in message for lines in screen.messages for message in lines))
+        self.assertIn("Topic " + MQTT_TOPIC, screen.messages[0])

@@ -113,6 +113,11 @@ verwenden. Nur für diesen PC: `--host 127.0.0.1`.
 läuft der EV3 nicht im richtigen Menüpunkt oder hat andere Einstellungen (Topic, Slot). Siehst du nichts, stimmen Broker,
 Login oder Zugriffsrechte nicht.
 
+Genauer testen ohne Spiel: Am EV3 im Menü **„MQTT-Test“** wählen (zeigt zuerst, ob `mqtt_secrets.py` gefunden
+wurde, dann gesendete und empfangene Nachrichten; die Mitteltaste beendet) und am PC
+`python -m tools.mqtt_monitor --test` starten. Der PC sollte die Nachrichten des EV3 sehen und der EV3 die
+des PCs. Fehlt eine Richtung, liegt es an Login, Zugriffsrechten oder am Topic, nicht am Spiel.
+
 **Ablauf:**
 
 1. **Auswahl:** Für „Spieler oben“ und „Spieler unten“ je ein Pokémon wählen und einstellen, ob ein Mensch
