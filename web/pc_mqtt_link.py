@@ -10,6 +10,7 @@ import random
 import threading
 import time
 
+import config
 from config import (
     MQTT_BROKER_IP,
     MQTT_BROKER_PORT,
@@ -19,7 +20,13 @@ from config import (
 )
 from protocol import Command, LinkError, PlayerTimeout, decode_reply, encode_request
 
-ROBOT_NAMES = ("oben", "unten")  # Roboter auf dem oberen bzw. unteren Kreuz
+POSITIONS = ("oben", "unten")  # Roboter auf dem oberen bzw. unteren Kreuz
+
+
+def robot_label(slot):
+    """Name für die Anzeige: "oben", oder mit eigenem Namen "Saturn (oben)"."""
+    name = config.ROBOT_NAMES[slot]
+    return name if name == POSITIONS[slot] else "{} ({})".format(name, POSITIONS[slot])
 _CONNECT_TIMEOUT_S = 5
 _KEEPALIVE_S = 30
 _QOS_AT_LEAST_ONCE = 1
@@ -64,7 +71,7 @@ class PcHostLink:
 
     @property
     def robot_name(self):
-        return "Roboter " + ROBOT_NAMES[self._slot]
+        return "Roboter " + robot_label(self._slot)
 
     def connect(self):
         client_id = "pc-kampfspiel-roboter{}-{}".format(self._slot + 1, random.randint(1000, 9999))

@@ -17,7 +17,7 @@ from roster import POKEMON_IDS, create_fighter, start_field
 from web.hub import NoPendingPrompt
 from web.looks import LOOKS
 from web.match import MatchManager, SetupError
-from web.pc_mqtt_link import PcHostLink
+from web.pc_mqtt_link import PcHostLink, robot_label
 
 _STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 _LONG_POLL_SECONDS = 25
@@ -116,6 +116,7 @@ def _as_int(text):
 def _setup_info():
     """Alles Unveränderliche, das die Seite einmal braucht: Feld, Fähigkeiten, Kämpfer."""
     return {
+        "robots": [robot_label(0), robot_label(1)],
         "board": {
             "columns": config.BOARD_COLUMNS,
             "rows": config.BOARD_ROWS,

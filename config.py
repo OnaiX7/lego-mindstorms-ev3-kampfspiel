@@ -34,6 +34,8 @@ MQTT_BROKER_PORT = _setting("MQTT_BROKER_PORT", 1883)
 # Ein einziges Topic für alles: PC und beide Roboter senden und empfangen darauf. Wer gemeint ist,
 # steht in der Nachricht (siehe protocol.py). Früherer Name der Einstellung: MQTT_TOPIC_BASE.
 MQTT_TOPIC = _setting("MQTT_TOPIC", _setting("MQTT_TOPIC_BASE", "ev3kampfspiel"))
+# Anzeigenamen der beiden Roboter auf der Webseite (oberes bzw. unteres Kreuz); in mqtt_secrets.py änderbar.
+ROBOT_NAMES = tuple(_setting("ROBOT_NAMES", ("oben", "unten")))
 PLAYER_SLOT = 1  # Im Modus "2 EV3" ist der Mitspieler-Roboter der Kämpfer mit diesem Slot
 
 

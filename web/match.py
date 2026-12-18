@@ -12,7 +12,7 @@ from remote_body import RemoteBody
 from roster import POKEMON_IDS, create_fighters
 from web.bodies import HumanController, MatchBody
 from web.hub import MatchHub, MatchAborted
-from web.pc_mqtt_link import ROBOT_NAMES
+from web.pc_mqtt_link import robot_label
 
 MODES = ("virtual", "live")
 CONTROLS = ("human", "computer")
@@ -182,7 +182,7 @@ class MatchManager:
         return [problem for problem in problems if problem]
 
     def _check_one(self, slot, results):
-        name = ROBOT_NAMES[slot]
+        name = robot_label(slot)
         link = self._link_factory(slot)
         try:
             link.connect()

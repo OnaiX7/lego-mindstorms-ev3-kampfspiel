@@ -352,3 +352,20 @@ class MatchManagerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RobotNamesTest(unittest.TestCase):
+    def test_default_names_are_the_positions(self):
+        from web.pc_mqtt_link import robot_label
+        self.assertEqual((robot_label(0), robot_label(1)), ("oben", "unten"))
+
+    def test_custom_names_are_shown_with_their_position(self):
+        from unittest import mock
+        import config
+        from web.pc_mqtt_link import robot_label
+        with mock.patch.object(config, "ROBOT_NAMES", ("Alpha", "Beta")):
+            self.assertEqual((robot_label(0), robot_label(1)), ("Alpha (oben)", "Beta (unten)"))
+            link, _ = make_link(1)
+            self.assertEqual(link.robot_name, "Roboter Beta (unten)")
+            manager = MatchManager(lambda slot: _quick(make_link(slot)[0]), speed=0)
+            self.assertEqual([r["name"] for r in manager.check_robots()], ["Alpha (oben)", "Beta (unten)"])

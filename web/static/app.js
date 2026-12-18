@@ -578,7 +578,7 @@ function renderPrompt(state) {
 
 function waitingText(state) {
   const moving = state.players.find(player => player.moving);
-  if (moving) return state.mode === "live" ? `Roboter ${SEAT_SHORT[moving.slot]} fährt …` : `${moving.name} läuft …`;
+  if (moving) return state.mode === "live" ? `Roboter ${app.info.robots[moving.slot]} fährt …` : `${moving.name} läuft …`;
   const active = state.players[state.active];
   if (active && active.control === "computer") return `${active.name} überlegt …`;
   return "Gleich geht es weiter …";
