@@ -1,13 +1,25 @@
 """Programmablauf des Roboters, der Befehle von außen bekommt (Spielleiter-EV3 oder Webseite)."""
 
+from pybricks.tools import wait
+
 from body_server import BodyServer
-from config import MQTT_BROKER_IP
+from config import MQTT_BROKER_IP, MQTT_TOPIC, MQTT_USERNAME, SECRETS_FOUND
 from mqtt_link import ClientLink
 from protocol import Command
+
+_SETTINGS_DISPLAY_MS = 3000
 
 
 def run_client(local_body, screen, menu, slot):
     """`slot` bestimmt, welcher Kämpfer dieser Roboter ist (0 = oberes Kreuz, 1 = unteres Kreuz)."""
+    # Zeigt, was dieser EV3 wirklich benutzt. So fällt eine fehlende mqtt_secrets.py sofort auf.
+    screen.show_message([
+        "mqtt_secrets.py: " + ("ja" if SECRETS_FOUND else "FEHLT!"),
+        "Broker " + str(MQTT_BROKER_IP),
+        "Login " + str(MQTT_USERNAME),
+        "Topic " + str(MQTT_TOPIC),
+    ])
+    wait(_SETTINGS_DISPLAY_MS)
     screen.show_message(["Verbinde mit", "MQTT-Broker", MQTT_BROKER_IP])
     link = ClientLink(slot)
     link.connect()

@@ -25,6 +25,9 @@ except ImportError:
     _local = None
 
 
+SECRETS_FOUND = _local is not None  # Gibt es eine lokale mqtt_secrets.py neben dem Programm?
+
+
 def _setting(name, default):
     return getattr(_local, name, default)
 
