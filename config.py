@@ -3,6 +3,7 @@
 # --- Spielfeld (Ansicht von oben, wie auf der Skizze) ---
 BOARD_COLUMNS = 4
 BOARD_ROWS = 6
+MIDLINE_ROW = BOARD_ROWS // 2  # Die Mittellinie (blaues Band) liegt über dieser Zeile
 # Freie Fläche eines Feldes zwischen den Klebebändern. ANNAHME: 35 cm von links
 # nach rechts, 30 cm von oben nach unten. Bei Bedarf einfach tauschen.
 FIELD_WIDTH_CM = 35
@@ -20,8 +21,18 @@ WAIT_DELAY = 6        # Verzögerung, wenn ein Kämpfer nur "Warten" wählt
 MQTT_BROKER_IP = "192.168.0.10"  # IP-Adresse des MQTT-Brokers im eigenen Netz
 MQTT_BROKER_PORT = 1883
 MQTT_TOPIC_BASE = "ev3kampfspiel"
-COMMAND_TOPIC = MQTT_TOPIC_BASE + "/commands"  # Spielleiter -> Mitspieler
-REPLY_TOPIC = MQTT_TOPIC_BASE + "/replies"     # Mitspieler -> Spielleiter
+PLAYER_SLOT = 1  # Im Modus "2 EV3" ist der Mitspieler-Roboter der Kämpfer mit diesem Slot
+
+
+def command_topic(slot):
+    """Befehle an den Roboter des Kämpfers `slot` (Spielleiter bzw. Webseite -> Roboter)."""
+    return "{}/roboter{}/commands".format(MQTT_TOPIC_BASE, slot + 1)
+
+
+def reply_topic(slot):
+    """Antworten des Roboters des Kämpfers `slot`."""
+    return "{}/roboter{}/replies".format(MQTT_TOPIC_BASE, slot + 1)
+
 
 # Zugangsdaten stehen NICHT im Repository, sondern in der lokalen Datei
 # mqtt_secrets.py (Vorlage: mqtt_secrets.example.py). Ohne Datei: kein Login.

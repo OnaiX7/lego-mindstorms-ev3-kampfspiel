@@ -52,10 +52,14 @@ class Battle:
         """Wer als Nächstes dran ist: kleinste Zeit, bei Gleichstand der Schnellere."""
         return min(self.fighters, key=lambda fighter: (fighter.time, -fighter.speed, fighter.slot))
 
+    def turn_cost(self, fighter, move):
+        """Wie weit der Zug den Kämpfer auf der Zeitleiste nach hinten schiebt (`move` None = Warten)."""
+        delay = WAIT_DELAY if move is None else move.delay
+        return delay * TIME_SCALE // fighter.speed
+
     def end_turn(self, fighter, move):
         """Verbucht die Dauer des Zuges. `move` ist None, wenn der Kämpfer nur gewartet hat."""
-        delay = WAIT_DELAY if move is None else move.delay
-        fighter.time += delay * TIME_SCALE // fighter.speed
+        fighter.time += self.turn_cost(fighter, move)
 
     # --- Laufen und Drehen ------------------------------------------------
 

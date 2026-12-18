@@ -4,6 +4,7 @@ from pybricks.tools import wait
 
 from battle import Battle
 from game import Game
+from config import PLAYER_SLOT
 from mqtt_link import HostLink
 from protocol import PlayerTimeout
 from remote_body import RemoteBody
@@ -12,7 +13,7 @@ from roster import create_fighters
 
 def run_host(local_body, screen, menu):
     screen.show_message(["Verbinde mit", "MQTT-Broker..."])
-    link = HostLink()
+    link = HostLink(PLAYER_SLOT)
     link.connect()
     try:
         remote_body = _wait_for_player(link, screen)

@@ -5,7 +5,7 @@ from pybricks.hubs import EV3Brick
 from pybricks.tools import wait
 
 from client_app import run_client
-from config import ERROR_DISPLAY_MS
+from config import ERROR_DISPLAY_MS, PLAYER_SLOT
 from ev3_menu import ButtonMenu
 from ev3_robot import Ev3Robot
 from ev3_screen import Ev3Screen
@@ -14,11 +14,22 @@ from local_body import LocalBody
 from protocol import LinkError
 from solo_app import run_solo
 
+def run_upper_robot(local_body, screen, menu):
+    """Oberes Kreuz (Slot 0): wird von der Webseite gesteuert."""
+    run_client(local_body, screen, menu, 0)
+
+
+def run_lower_robot(local_body, screen, menu):
+    """Unteres Kreuz (Slot 1): Mitspieler im 2-EV3-Modus oder von der Webseite gesteuert."""
+    run_client(local_body, screen, menu, PLAYER_SLOT)
+
+
 # (Menütext, Programmablauf) -- alle Abläufe haben dieselbe Signatur
 _MODES = (
     ("Gegen Computer", run_solo),
-    ("2 EV3: Spielleiter", run_host),
-    ("2 EV3: Mitspieler", run_client),
+    ("Spielleiter oben", run_host),
+    ("Mitspieler unten", run_lower_robot),
+    ("Web: Roboter oben", run_upper_robot),
 )
 
 

@@ -3,6 +3,7 @@ import random
 import threading
 import unittest
 
+from config import command_topic, reply_topic
 from tests import fake_mqtt
 
 mqtt_link = None  # wird erst importiert, wenn die Fake-Module installiert sind
@@ -22,7 +23,7 @@ def start_player(body):
     """Startet den Mitspieler in einem Thread. Liefert den Thread."""
     from body_server import BodyServer
 
-    link = mqtt_link.ClientLink()
+    link = mqtt_link.ClientLink(1)
     link.connect()  # vor dem Start abonnieren, damit keine Nachricht verloren geht
     thread = threading.Thread(target=BodyServer(body).serve, args=(link,), daemon=True)
     thread.start()
@@ -31,7 +32,7 @@ def start_player(body):
 
 def send_raw(*messages):
     """Schickt Rohnachrichten an den Mitspieler, so als käme sie vom Spielleiter."""
-    channel = mqtt_link.MqttChannel("tester", mqtt_link.COMMAND_TOPIC, mqtt_link.REPLY_TOPIC)
+    channel = mqtt_link.MqttChannel("tester", command_topic(1), reply_topic(1))
     channel.connect()
     for message in messages:
         channel.send(message)
@@ -68,7 +69,7 @@ class RecordingBody:
 class MqttLinkTest(unittest.TestCase):
     def setUp(self):
         fake_mqtt.install()  # frischer Broker pro Test
-        self.host = mqtt_link.HostLink()
+        self.host = mqtt_link.HostLink(1)
         self.host.connect()
 
     def test_commands_reach_the_player_and_replies_come_back(self):
@@ -160,7 +161,7 @@ class MqttLinkTest(unittest.TestCase):
 
         for seed in range(5):
             fake_mqtt.install()
-            self.host = mqtt_link.HostLink()
+            self.host = mqtt_link.HostLink(1)
             self.host.connect()
             random.seed(seed)
             battle = Battle(create_fighters())

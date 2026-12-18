@@ -3,7 +3,7 @@
 Kampfansicht: links das Spielfeld (4 x 6 Felder à 20 Pixel), rechts Name, HP und Aktion.
 """
 
-from config import BOARD_COLUMNS, BOARD_ROWS
+from config import BOARD_COLUMNS, BOARD_ROWS, MIDLINE_ROW
 from text_wrap import wrap_text
 
 _MARGIN = 4
@@ -84,7 +84,7 @@ class Ev3Screen:
             self._screen.draw_line(x, _BOARD_TOP, x, bottom)
         for row in range(BOARD_ROWS + 1):
             y = _BOARD_TOP + row * _CELL
-            width = _MIDLINE_WIDTH if row == BOARD_ROWS // 2 else 1
+            width = _MIDLINE_WIDTH if row == MIDLINE_ROW else 1
             self._screen.draw_line(_BOARD_LEFT, y, right, y, width)
 
     def _draw_marker(self, field, filled):

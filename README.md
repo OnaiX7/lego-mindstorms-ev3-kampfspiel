@@ -8,17 +8,21 @@ und eine **Zeitleiste**, die bestimmt, wer dran ist.
 Die Roboter fahren **wirklich über das Feld**. Treffer, Schaden und HP werden im Programm berechnet
 und auf dem Display jedes EV3 angezeigt (Spielfeld, HP-Balken, aktuelle Aktion).
 
-Zwei Spielmodi, im Startmenü wählbar:
+Drei Wege zu spielen:
 
-- **Gegen Computer** – ein EV3 genügt. Du bist „Rex“, der Computer spielt „Volt“ und ist nur
-  auf dem Display zu sehen (er hat keinen Roboter). Kein WLAN, kein Broker.
-- **2 EV3** – ein EV3 ist der **Spielleiter** („Rex“, berechnet das Spiel), der andere der
-  **Mitspieler** („Volt“). Beide sprechen per **WLAN über einen MQTT-Broker** miteinander.
+- **Webseite** (empfohlen) – am PC im Browser: 15 Pokémon zur Auswahl, Spielfeld mit Zugvorschau,
+  Zeitleiste und Effekten. Die Roboter hängen per **WLAN und MQTT** daran und fahren und kämpfen
+  mit, oder es wird nur am Bildschirm gespielt. Siehe „Die Webseite".
+- **Gegen Computer am EV3** – ein EV3 genügt. Du bist „Rex“, der Computer spielt „Volt“ und ist nur
+  auf dem Display zu sehen. Kein WLAN, kein Broker.
+- **2 EV3 ohne Webseite** – ein EV3 ist der **Spielleiter** („Rex“, berechnet das Spiel), der andere der
+  **Mitspieler** („Volt“). Beide sprechen per MQTT miteinander.
 
-> **Stand:** Spielregeln, Nachrichtenprotokoll, MQTT-Schicht, Display-Layout und Fahrlogik sind am PC
-> getestet (119 Tests, EV3-Teile gegen eine simulierte `pybricks`-Bibliothek). **Auf echter
-> EV3-Hardware ist noch nichts ausprobiert**, die Fahr- und Sensorwerte müssen kalibriert werden.
-> Siehe „Kalibrieren" und „Bekannte Annahmen".
+> **Stand:** Spielregeln, Webseite, Nachrichtenprotokoll, MQTT-Schicht, Display-Layout und Fahrlogik sind
+> am PC getestet (174 Tests; EV3-Teile gegen eine simulierte `pybricks`-Bibliothek). Die Webseite lief
+> außerdem im Browser durch (Auswahl, ganze Kämpfe, Handy-Ansicht) und mit echtem MQTT-Broker (Mosquitto)
+> und simulierten Robotern. **Auf echter EV3-Hardware ist noch nichts ausprobiert**, die Fahr- und
+> Sensorwerte müssen kalibriert werden. Siehe „Kalibrieren" und „Bekannte Annahmen".
 
 ## Das Spielfeld
 
@@ -84,6 +88,62 @@ schnelle Fähigkeiten und „Warten“ früher. Ein schneller Kämpfer kann auch
 
 **Sieg:** Wer den Gegner auf 0 HP bringt, gewinnt.
 
+## Die Webseite
+
+Die Webseite ist die Steuerung des Spiels. Der Server (`web/`, Python mit Flask) führt unsere Regeln
+aus (`battle.py`, `game.py`); der Browser zeigt den Stand und schickt die Klicks der Spieler. Die
+Roboter bekommen ihre Befehle per MQTT, genau wie beim Spielleiter-EV3.
+
+**Starten** (am PC, Python 3.10 oder neuer):
+
+```bash
+pip install -r requirements.txt
+python -m web.server
+```
+
+Dann im Browser <http://127.0.0.1:5000> öffnen. Mit `--host 0.0.0.0` erreichen auch Handys und andere
+PCs im Netz die Seite (z. B. damit jeder Spieler an seinem Gerät steuert); `--port` ändert den Port,
+`--broker 192.168.x.x` die Adresse des MQTT-Brokers (Standard aus `config.py`). Die Seite hat keinen
+Login: `--host 0.0.0.0` nur in einem vertrauten Netz verwenden, denn wer sie öffnet, steuert die Roboter.
+
+**Ablauf:**
+
+1. **Auswahl:** Für „Spieler oben“ und „Spieler unten“ je ein Pokémon wählen und einstellen, ob ein Mensch
+   oder der Computer spielt. Die Aufstellung zeigt beide auf ihren Startkreuzen.
+2. **Wo wird gekämpft?** *Nur am Bildschirm* braucht nichts weiter. *Mit Robotern* fragt vorher beide EV3
+   per MQTT an („Roboter prüfen“) und startet nur, wenn beide antworten.
+3. **Zug:** Erst ein Zielfeld anklicken (die Zahl auf einem Feld zeigt, wie viele Fähigkeiten man von dort
+   einsetzen kann), dann eine Fähigkeit. Fährt man mit der Maus über eine Fähigkeit, zeigt das Feld
+   als Warnband, welche Felder sie trifft, und die Zeitleiste, wann man danach wieder dran ist.
+   Auf Touchscreens tippt man zur Vorschau einmal und zum Bestätigen ein zweites Mal.
+4. **Effekte:** Laser, Wirbel und Sirene sehen unterschiedlich aus; Schaden, Heilung und der Aufprall an
+   der Wand erscheinen als Zahlen über der Figur. Der Verlauf rechts unten protokolliert alles.
+
+„Dieses Gerät steuert“ (unter dem Verlauf) legt fest, welchen Spieler ein Browser bedienen darf, so
+können zwei Geräte gegeneinander spielen.
+
+**Roboter anschließen:**
+
+1. Broker, WLAN und `mqtt_secrets.py` wie unter „Voraussetzungen“ einrichten. Der PC muss den Broker
+   erreichen (läuft er auf demselben PC, geht `--broker 127.0.0.1`).
+2. Auf dem **oberen** Roboter im EV3-Menü **„Web: Roboter oben“** starten, auf dem **unteren**
+   **„Mitspieler unten“**. Beide warten dann auf Befehle.
+3. Auf der Webseite „Mit Robotern“ wählen. Die Roboter fahren, drehen, spielen Geste und Sound ihrer
+   Fähigkeit und zeigen Feld, HP und Aktion auf ihrem Display; die Webseite wartet auf jeden Befehl.
+   Sieht der Browser „Roboter fährt …“, ist der Roboter noch unterwegs.
+
+Welches Pokémon wo steht, ist für die Roboter egal: Sie bekommen nur Fahr- und Aktionsbefehle.
+Die Werte der Pokémon stehen in `roster.py` und sind per Simulation ausbalanciert (jedes gewinnt
+etwa 40–55 % seiner Kämpfe gegen den Computergegner). Die **Typen** der Pokémon werden nur angezeigt;
+es gelten ausschließlich die Regeln dieses Projekts (keine Typ-Vorteile, keine Trefferchance).
+
+**Aussehen und Rechte:** Die Webseite nutzt keine Bilder aus diesem Repository. Die Pokémon-Artworks
+lädt der Browser beim Anzeigen von PokeAPI (<https://github.com/PokeAPI/sprites>); ohne Internet erscheint der
+Anfangsbuchstabe statt des Bildes. Pokémon und ihre Figuren gehören den Rechteinhabern, das Projekt ist
+ein Fan-Projekt für den Unterricht. Die Schrift Bricolage Grotesque (SIL Open Font License, Lizenztext in
+`web/static/fonts/`) liegt lokal im Projekt. Charakterliste und Grundidee der Seite stammen aus dem
+Projekt `pokemon_ev3_battle`.
+
 ## Voraussetzungen und Einrichten
 
 **Roboter:** Zwei Motoren (Standard: Port B links, Port C rechts) und ein **Farbsensor vorne**
@@ -92,7 +152,7 @@ fährt der Roboter „blind“ die Solldistanz.
 
 **Gegen Computer:** Projekt auf den EV3 laden, starten, „Gegen Computer“ wählen. Fertig.
 
-**2 EV3** zusätzlich:
+**Webseite oder 2 EV3** zusätzlich:
 
 1. **MQTT-Broker** im selben Netz, z. B. Mosquitto auf einem PC oder Raspberry Pi.
 2. **WLAN auf beiden EV3** (WLAN-Stick), einrichtbar im EV3-Menü „Wireless and Networks“. Das Programm
@@ -103,9 +163,10 @@ fährt der Roboter „blind“ die Solldistanz.
 5. Zugangsdaten: `mqtt_secrets.example.py` nach **`mqtt_secrets.py`** kopieren und Benutzer/Passwort
    eintragen (ohne Login beide auf `None`). Diese Datei steht in `.gitignore` und landet
    **nie im Repository**.
-6. Den **gesamten Ordner** (ohne `tests/` und `tools/`, mit deiner `mqtt_secrets.py`) auf **beide**
-   EV3 laden und auf beiden starten: ein EV3 → „2 EV3: Spielleiter“, der andere → „2 EV3: Mitspieler“.
-   Die Reihenfolge ist egal, der Spielleiter wartet auf den Mitspieler.
+6. Den **gesamten Ordner** (ohne `tests/`, `tools/` und `web/`, mit deiner `mqtt_secrets.py`) auf **beide**
+   EV3 laden und starten. Mit Webseite: oben „Web: Roboter oben“, unten „Mitspieler unten“.
+   Ohne Webseite: ein EV3 „Spielleiter oben“, der andere „Mitspieler unten“. Die Reihenfolge ist egal,
+   der Spielleiter wartet auf den Mitspieler.
 
 **Bedienung:** Hoch/Runter = Menü, Pfeiltasten = Cursor auf dem Spielfeld, Mittlere Taste = bestätigen.
 
@@ -134,7 +195,7 @@ können mit der Zeit driften; steht der Roboter zu schief, hilft nur zwischendur
 ## Am PC testen (ohne EV3, ohne Broker)
 
 ```bash
-python -m unittest discover -s tests -t .      # alle Tests (ca. 3 Sekunden)
+python -m unittest discover -s tests -t .      # alle Tests (ca. 4 Sekunden; die API-Tests brauchen Flask)
 python -m tools.simulate                       # beide Kämpfer spielen zufällig
 python -m tools.simulate --human               # den Spielleiter selbst per Tastatur steuern
 python -m tools.simulate --human --solo        # selbst gegen den Computergegner spielen
@@ -144,6 +205,8 @@ In der Konsole werden Felder als `Spalte Zeile` ab 1 eingegeben; das Spielfeld w
 (`O` = du, `X` = Gegner, `+` = erlaubtes Zielfeld, `=` = Mittellinie).
 Die Simulation schickt die Befehle des Mitspielers durch das echte JSON-Protokoll; die Tests spielen
 komplette Partien über `mqtt_link.py` gegen einen Broker im Arbeitsspeicher (`tests/fake_mqtt.py`),
+lassen die Webseite (`web/pc_mqtt_link.py`) gegen den echten EV3-Code (`ClientLink` + `BodyServer`) spielen,
+prüfen die Webschnittstelle und die Balance der 15 Pokémon,
 prüfen das Display-Layout und die Fahrlogik gegen eine simulierte `pybricks`-Bibliothek
 (`tests/fake_pybricks.py`) und schlagen bei absichtlich eingebauten Fehlern an.
 
@@ -163,8 +226,9 @@ Nach jeder Aktion bleibt das Ergebnis `OUTCOME_PAUSE_MS` lesbar (beides in `conf
 
 ## MQTT-Nachrichten
 
-Zwei Topics (`config.py`): `<basis>/commands` (Spielleiter → Mitspieler) und
-`<basis>/replies` (Mitspieler → Spielleiter). Alle Nachrichten sind JSON:
+Jeder Roboter hat zwei Topics (`config.command_topic(slot)` / `config.reply_topic(slot)`):
+`<basis>/roboter1/commands` und `<basis>/roboter1/replies` für den oberen, `…/roboter2/…` für den unteren Roboter.
+Befehle gehen vom Spielleiter bzw. der Webseite zum Roboter, Antworten zurück. Alle Nachrichten sind JSON:
 
 ```json
 {"session": 4711, "seq": 3, "command": "walk", "args": [[[0, 350], [-90, 400]]]}
@@ -179,6 +243,8 @@ Befehle: `ping`, `status`, `choose_destination`, `choose_move`, `walk`, `turn`, 
 - Der Spielleiter wartet auf jede Antwort (Timeouts in `config.py`), dadurch bleibt der Ablauf
   synchron. Auch das Laufen ist ein Befehl, der erst nach der Ankunft beantwortet wird.
 - Läuft auf demselben Broker ein zweites Spiel, muss es ein anderes `MQTT_TOPIC_BASE` nutzen.
+- Die Befehle `choose_destination` und `choose_move` (Auswahl per EV3-Tasten) braucht nur der
+  Spielleiter-EV3; die Webseite entscheidet selbst und schickt dem Roboter nur Status, Fahr- und Aktionsbefehle.
 
 ## Architektur
 
@@ -188,9 +254,18 @@ Schichten – jede kennt nur die darunterliegende, Hardware und Netzwerk stecken
 main.py ── Spielmodus wählen
  ├─ solo_app.py     Gegen Computer: Game mit ComputerBody starten
  ├─ host_app.py     Spielleiter: Mitspieler finden, Game starten
- └─ client_app.py   Mitspieler: verbinden, BodyServer bedienen
+ └─ client_app.py   Roboter für Spielleiter oder Webseite: verbinden, BodyServer bedienen
+
+web/ (läuft am PC, nicht auf dem EV3)
+ ├─ server.py       Flask: Seite ausliefern, Klicks annehmen, Stand per Long-Polling melden
+ ├─ match.py        Kampf aufbauen und starten, Roboter prüfen
+ ├─ hub.py          Anzeigezustand und Ereignisse (hört dem Spiel als GameObserver zu)
+ ├─ bodies.py       Körper über die Webseite: Mensch/Computer entscheidet, Roboter optional per MQTT
+ ├─ pc_mqtt_link.py PC-Seite der MQTT-Verbindung (paho-mqtt), gleiches Protokoll wie mqtt_link.py
+ └─ static/         Oberfläche (HTML, CSS, JavaScript, Schrift)
 
 game.py             Spielablauf (Zug: Laufen, Fähigkeit, Anzeige)  ← reine Logik
+game_observer.py    Hooks, über die das Spiel Zuschauer (z. B. die Webseite) informiert
 battle.py           Regeln (Zeitleiste, Reichweite, Schaden, Rückstoß) ← reine Logik
 board.py            Spielfeld-Geometrie (Felder, Richtungen, Wege)  ← reine Logik
 fighter.py roster.py moves.py messages.py status_view.py config.py ← reine Daten/Texte
@@ -211,7 +286,9 @@ seine Position nicht selbst: Das Spiel schickt ihm fertige Fahrbefehle (Drehwink
 | Ziel | Wo |
 |---|---|
 | Neue Fähigkeit | `moves.py`: Eintrag in `_CATALOG` (Muster, Reichweite, Dauer, Rückstoß); Name in `roster.py` zu einem Kämpfer |
-| Kämpfer / Werte / Startfeld ändern | `roster.py` (`_TEMPLATES`) |
+| Kämpfer / Werte ändern, Pokémon ergänzen | `roster.py` (`_POKEMON`); für die Webseite zusätzlich Aussehen in `web/looks.py` |
+| Startfeld ändern | `roster.py` (`_START`) |
+| Design der Webseite | `web/static/style.css` (Farben und Maße oben in `:root` und `.floor`) |
 | Anderes Spielfeld oder andere Maße | `config.py` (`BOARD_COLUMNS`, `BOARD_ROWS`, `FIELD_*`, `TAPE_WIDTH_CM`) |
 | Neue Geste oder neuer Sound | Name in `performance.py`, Umsetzung in `ev3_robot.py` (`GESTURES`, `SOUNDS`) |
 | Anderer Roboterbau | nur `ev3_robot.py` anpassen |
@@ -231,6 +308,10 @@ Hinweis: Anzeigetexte bitte ohne Umlaute halten (Schriftart des EV3).
   `ColorSensor.reflection`, `Motor.run_angle(..., wait=False)`, `screen.draw_line/draw_circle/draw_box/draw_text`)
   sowie `umqtt.simple`. Die Tests laufen gegen eine Nachbildung dieser Schnittstellen, nicht gegen die
   echte Bibliothek. Der Code vermeidet f-Strings, `enum`, `dataclasses` und `typing`.
+- **Webseite und Roboter:** Bricht man einen Kampf mit Robotern ab, während einer gerade fährt, endet er erst,
+  wenn dieser Befehl beantwortet ist (höchstens `WALK_TIMEOUT_MS`). Die Webseite hat keine Wiederverbindung:
+  fällt WLAN oder Broker aus, erscheint die Fehlermeldung und der Kampf wird abgebrochen.
+  Die Fahrbefehle selbst sind (wie oben) nur am PC getestet; mit echten Robotern wurde die Webseite noch nicht erprobt.
 - **Display:** Das Layout geht von ca. 8 × 16 Pixel pro Zeichen aus (10 Zeichen pro Zeile im rechten Bereich).
 - **`speaker.beep()`** wird als blockierend für die Tondauer angenommen. Falls nicht, nach jedem `beep`
   in `Ev3Robot._play_tones` ein `wait(duration)` einfügen.

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>EV3 Arena – Kampf auf dem Klebeband-Feld</title>
+  <link rel="preload" href="/static/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt springen</a>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="EV3 Arena, zur Startseite">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="9" fill="#d9dde1"/>
+        <rect x="0" y="17.5" width="40" height="5" fill="#2f6bf0"/>
+        <path d="M9 9 31 31M31 9 9 31" stroke="#e8453c" stroke-width="5" stroke-linecap="butt"/>
+      </svg>
+      <span class="brand-name">EV3 Arena</span>
+    </a>
+    <div id="link-state" class="link-state" role="status"></div>
+  </header>
+
+  <main id="main">
+    <!-- Auswahl -->
+    <section id="screen-setup" class="screen setup" aria-labelledby="setup-title">
+      <div class="setup-main">
+        <div class="intro">
+          <h1 id="setup-title">Wer tritt an?</h1>
+          <p>Jeder Roboter bekommt ein Pokémon. Gekämpft wird auf dem Klebeband-Feld: erst laufen, dann angreifen.</p>
+        </div>
+        <div id="join-notice" class="notice hidden"></div>
+        <div class="picker-head">
+          <div id="seat-tabs" class="seat-tabs" role="group" aria-label="Für wen wählst du?"></div>
+          <p id="picker-hint" class="picker-hint"></p>
+        </div>
+        <div id="picker" class="picker"></div>
+      </div>
+
+      <aside class="lineup" aria-label="Aufstellung">
+        <div id="lineup-floor" class="lineup-floor"></div>
+        <div id="seat-rows" class="seat-rows"></div>
+        <fieldset class="mode">
+          <legend>Wo wird gekämpft?</legend>
+          <div class="segmented" id="mode-switch">
+            <label><input type="radio" name="mode" value="virtual" checked><span>Nur am Bildschirm</span></label>
+            <label><input type="radio" name="mode" value="live"><span>Mit Robotern</span></label>
+          </div>
+        </fieldset>
+        <div id="robot-check" class="robot-check hidden">
+          <div class="robot-lamps" id="robot-lamps"></div>
+          <button type="button" id="check-robots" class="btn quiet">Roboter prüfen</button>
+        </div>
+        <p id="setup-error" class="notice error hidden" role="alert"></p>
+        <button type="button" id="start" class="btn primary" disabled>Kampf starten</button>
+      </aside>
+    </section>
+
+    <!-- Kampf -->
+    <section id="screen-battle" class="screen battle hidden" aria-label="Kampf">
+      <div class="arena">
+        <div id="plate-0" class="plate p0"></div>
+        <div id="battle-floor" class="battle-floor"></div>
+        <div id="plate-1" class="plate p1"></div>
+      </div>
+
+      <div class="side">
+        <p id="banner" class="banner" aria-live="polite"></p>
+        <div id="timeline" class="timeline" aria-label="Zeitleiste"></div>
+        <div id="prompt" class="prompt"></div>
+        <section class="log-wrap" aria-labelledby="log-title">
+          <h2 id="log-title">Verlauf</h2>
+          <ol id="log" class="log"></ol>
+        </section>
+        <div class="side-tools">
+          <label class="device">Dieses Gerät steuert
+            <select id="device">
+              <option value="both">beide Spieler</option>
+              <option value="0">Spieler oben</option>
+              <option value="1">Spieler unten</option>
+            </select>
+          </label>
+          <button type="button" id="leave" class="btn quiet">Kampf beenden</button>
+        </div>
+      </div>
+
+      <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Fan-Projekt für den Unterricht. Pokémon und ihre Artworks gehören den Rechteinhabern; die Bilder werden beim Anzeigen von PokeAPI geladen und liegen nicht in diesem Projekt.
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

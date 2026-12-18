@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .env
 mqtt_secrets.py
+.venv/
+venv/
