@@ -118,3 +118,26 @@ class LocalSettingsTest(unittest.TestCase):
         config = self.reload_config_with(MQTT_USERNAME="u", MQTT_PASSWORD="p")
         self.assertEqual(config.MQTT_BROKER_IP, "192.168.0.10")
         self.assertEqual(config.reply_topic(1), "ev3kampfspiel/roboter2/replies")
+
+
+class BodyServerCallbackTest(unittest.TestCase):
+    def test_on_request_is_called_for_every_request_including_end(self):
+        from body_server import BodyServer
+        from protocol import Command, Request
+
+        class ScriptedLink:
+            def __init__(self, requests):
+                self._requests = list(requests)
+                self.replies = []
+
+            def wait_for_request(self):
+                return self._requests.pop(0)
+
+            def reply(self, request, value):
+                self.replies.append((request.command, value))
+
+        link = ScriptedLink([Request(1, 1, Command.PING, []), Request(1, 2, Command.END, [])])
+        seen = []
+        BodyServer(object()).serve(link, lambda request: seen.append(request.command))
+        self.assertEqual(seen, [Command.PING, Command.END])
+        self.assertEqual(len(link.replies), 1)  # END wird nicht beantwortet

@@ -18,10 +18,15 @@ class BodyServer:
             Command.RESULT: self._handle_result,
         }
 
-    def serve(self, link):
-        """Bearbeitet Anfragen, bis der Spielleiter das Spiel beendet."""
+    def serve(self, link, on_request=None):
+        """Bearbeitet Anfragen, bis der Spielleiter das Spiel beendet.
+
+        `on_request(request)` wird vor jeder Bearbeitung aufgerufen (z. B. zur Anzeige am Bildschirm).
+        """
         while True:
             request = link.wait_for_request()
+            if on_request is not None:
+                on_request(request)
             if request.command == Command.END:
                 return
             link.reply(request, self.handle(request))
