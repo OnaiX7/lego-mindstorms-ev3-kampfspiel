@@ -3,10 +3,11 @@
 import threading
 import traceback
 
+import config
 from battle import Battle
 from computer_player import ComputerBody
 from game import Game
-from protocol import LinkError
+from protocol import LinkError, PlayerTimeout
 from remote_body import RemoteBody
 from roster import POKEMON_IDS, create_fighters
 from web.bodies import HumanController, MatchBody
@@ -187,6 +188,11 @@ class MatchManager:
             link.connect()
             RemoteBody(link).ping()
             results[slot] = {"slot": slot, "name": name, "online": True, "error": None}
+        except PlayerTimeout:
+            results[slot] = {"slot": slot, "name": name, "online": False, "error": (
+                "Keine Antwort. Läuft auf diesem EV3 das Programm und ist im Menü \"{}\" gewählt (nicht nur "
+                "gestartet)? Broker, Topic-Basis und Slot müssen auf PC und EV3 zusammenpassen "
+                "(Topic: {}).".format(_PROGRAM_NAMES[slot], config.command_topic(slot)))}
         except LinkError as error:
             results[slot] = {"slot": slot, "name": name, "online": False, "error": str(error)}
         finally:

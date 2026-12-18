@@ -276,7 +276,8 @@ class LiveMatchTest(unittest.TestCase):
         manager = MatchManager(lambda slot: _quick(make_link(slot)[0]), speed=0)
         upper, lower = manager.check_robots()
         self.assertFalse(upper["online"])
-        self.assertIn("antwortet nicht", upper["error"])
+        self.assertIn("Keine Antwort", upper["error"])
+        self.assertIn("Web: Roboter oben", upper["error"])
         self.assertEqual((lower["online"], lower["name"]), (True, "unten"))
 
 

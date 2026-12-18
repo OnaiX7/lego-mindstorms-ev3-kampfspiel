@@ -108,6 +108,11 @@ seinem Gerät steuert). Falls die Windows-Firewall fragt, den Zugriff für „Pr
 Die Seite hat keinen Login: Wer sie öffnet, steuert die Roboter, also nur in einem vertrauten Netz
 verwenden. Nur für diesen PC: `--host 127.0.0.1`.
 
+**„Roboter prüfen" zeigt rot?** `python -m tools.mqtt_monitor` zeigt, was über den Broker läuft: Siehst du die
+`ping`-Befehle der Webseite (`.../commands`), aber keine Antwort (`.../replies`), läuft der EV3 nicht im
+richtigen Menüpunkt oder hat andere Einstellungen (Topic-Basis, Slot). Siehst du nichts, stimmen Broker,
+Login oder Zugriffsrechte nicht.
+
 **Ablauf:**
 
 1. **Auswahl:** Für „Spieler oben“ und „Spieler unten“ je ein Pokémon wählen und einstellen, ob ein Mensch
