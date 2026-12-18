@@ -1,4 +1,4 @@
-"""Die Kampfregeln. Reine Logik: keine Ein-/Ausgabe, keine Hardware."""
+"""Die Kampfregeln für ein 1-gegen-1. Reine Logik: keine Ein-/Ausgabe, keine Hardware."""
 
 import randomness
 from config import DAMAGE_VARIANCE, MIN_DAMAGE
@@ -8,10 +8,9 @@ from moves import MoveKind
 class PlannedAction:
     """Was ein Kämpfer in dieser Runde tun will."""
 
-    def __init__(self, fighter, move, target):
+    def __init__(self, fighter, move):
         self.fighter = fighter
         self.move = move
-        self.target = target
 
 
 class ActionResult:
@@ -19,48 +18,43 @@ class ActionResult:
 
     def __init__(self, action, target, hit, amount):
         self.action = action
-        self.target = target  # None, wenn kein Ziel mehr übrig war
+        self.target = target  # wer die Wirkung abbekommen hat (bei Heilung der Anwender)
         self.hit = hit
         self.amount = amount  # verursachter Schaden bzw. geheilte HP
 
     @property
     def target_defeated(self):
-        return self.target is not None and not self.target.is_alive
+        return not self.target.is_alive
 
 
 class Battle:
     def __init__(self, fighters, rng=randomness):
-        self._fighters = fighters
+        self._first, self._second = fighters  # genau zwei Kämpfer
         self._rng = rng
 
-    # --- Abfragen ---------------------------------------------------------
+    @property
+    def fighters(self):
+        return [self._first, self._second]
 
-    def living_fighters(self):
-        return [fighter for fighter in self._fighters if fighter.is_alive]
+    def opponent_of(self, fighter):
+        return self._second if fighter is self._first else self._first
 
-    def living_enemies_of(self, fighter):
-        return [other for other in self.living_fighters() if other.team != fighter.team]
-
-    def winning_team(self):
-        """Das Team, das als einziges noch Kämpfer hat, sonst None."""
-        alive_teams = []
-        for fighter in self.living_fighters():
-            if fighter.team not in alive_teams:
-                alive_teams.append(fighter.team)
-        return alive_teams[0] if len(alive_teams) == 1 else None
-
-    # --- Rundenablauf -----------------------------------------------------
+    def winner(self):
+        """Der Kämpfer, der als einziger noch lebt, sonst None."""
+        if not self._second.is_alive:
+            return self._first
+        if not self._first.is_alive:
+            return self._second
+        return None
 
     def order_by_speed(self, actions):
-        """Schnellste zuerst; bei Gleichstand entscheidet der Zufall."""
+        """Schnellster zuerst; bei Gleichstand entscheidet der Zufall."""
         return sorted(actions, key=self._turn_order_key)
 
     def resolve(self, action):
         if action.move.kind == MoveKind.HEAL:
             return self._resolve_heal(action)
         return self._resolve_attack(action)
-
-    # --- Details ----------------------------------------------------------
 
     def _turn_order_key(self, action):
         return (-action.fighter.speed, self._rng.randint(0, 99))
@@ -70,20 +64,11 @@ class Battle:
         return ActionResult(action, action.fighter, True, healed)
 
     def _resolve_attack(self, action):
-        target = self._valid_target(action)
-        if target is None:
-            return ActionResult(action, None, False, 0)
+        target = self.opponent_of(action.fighter)
         if not self._hits(action.move):
             return ActionResult(action, target, False, 0)
         dealt = target.take_damage(self._roll_damage(action.move.power))
         return ActionResult(action, target, True, dealt)
-
-    def _valid_target(self, action):
-        """Das gewählte Ziel, oder - falls schon besiegt - der nächste lebende Gegner."""
-        if action.target.is_alive:
-            return action.target
-        enemies = self.living_enemies_of(action.fighter)
-        return enemies[0] if enemies else None
 
     def _hits(self, move):
         return self._rng.randint(1, 100) <= move.accuracy

@@ -25,7 +25,6 @@ from config import (
     REPLY_TOPIC,
 )
 from protocol import (
-    ALL,
     Command,
     LinkError,
     PlayerTimeout,
@@ -36,6 +35,7 @@ from protocol import (
 )
 
 _HOST_CLIENT_ID = "ev3-kampfspiel-host"
+_PLAYER_CLIENT_ID = "ev3-kampfspiel-mitspieler"
 _QOS_AT_LEAST_ONCE = 1
 
 
@@ -94,7 +94,7 @@ class MqttChannel:
 
 
 class HostLink:
-    """Seite des Spielleiters. Sendet Befehle an Mitspieler und wartet auf Antworten."""
+    """Seite des Spielleiters. Sendet Befehle an den Mitspieler und wartet auf Antworten."""
 
     def __init__(self):
         self._channel = MqttChannel(_HOST_CLIENT_ID, COMMAND_TOPIC, REPLY_TOPIC)
@@ -104,18 +104,18 @@ class HostLink:
     def connect(self):
         self._channel.connect()
 
-    def call(self, slot, command, args, timeout_ms):
-        """Sendet einen Befehl an `slot` und liefert den Wert der Antwort."""
+    def call(self, command, args, timeout_ms):
+        """Sendet einen Befehl an den Mitspieler und liefert den Wert der Antwort."""
         seq = self._take_seq()
-        self._channel.send(encode_request(self._session, seq, slot, command, args))
-        return self._wait_for_reply(seq, slot, timeout_ms)
+        self._channel.send(encode_request(self._session, seq, command, args))
+        return self._wait_for_reply(seq, timeout_ms)
 
-    def broadcast_end(self):
-        """Sagt allen Mitspielern, dass das Spiel vorbei ist (nur ein Versuch)."""
+    def send_end(self):
+        """Sagt dem Mitspieler, dass das Spiel vorbei ist (nur ein Versuch)."""
         try:
-            self._channel.send(encode_request(self._session, self._take_seq(), ALL, Command.END, []))
+            self._channel.send(encode_request(self._session, self._take_seq(), Command.END, []))
         except LinkError:
-            pass  # Das Spiel ist ohnehin zu Ende; Mitspieler beenden sich dann per Hand
+            pass  # Das Spiel ist ohnehin zu Ende; der Mitspieler beendet sich dann per Hand
 
     def disconnect(self):
         self._channel.disconnect()
@@ -125,7 +125,7 @@ class HostLink:
         self._next_seq += 1
         return seq
 
-    def _wait_for_reply(self, seq, slot, timeout_ms):
+    def _wait_for_reply(self, seq, timeout_ms):
         clock = StopWatch()
         while clock.time() < timeout_ms:
             text = self._channel.receive()
@@ -133,21 +133,19 @@ class HostLink:
                 wait(POLL_INTERVAL_MS)
                 continue
             reply = decode_reply(text)
-            if reply is not None and self._is_answer(reply, seq, slot):
+            if reply is not None and self._is_answer(reply, seq):
                 return reply.value
-        raise PlayerTimeout("Spieler {} antwortet nicht".format(slot + 1))
+        raise PlayerTimeout("Mitspieler antwortet nicht")
 
-    def _is_answer(self, reply, seq, slot):
-        return reply.session == self._session and reply.seq == seq and reply.sender == slot
+    def _is_answer(self, reply, seq):
+        return reply.session == self._session and reply.seq == seq
 
 
 class ClientLink:
-    """Seite eines Mitspielers. Wartet auf Befehle für den eigenen Slot."""
+    """Seite des Mitspielers. Wartet auf Befehle des Spielleiters."""
 
-    def __init__(self, slot):
-        self._slot = slot
-        client_id = "ev3-kampfspiel-spieler{}".format(slot + 1)
-        self._channel = MqttChannel(client_id, REPLY_TOPIC, COMMAND_TOPIC)
+    def __init__(self):
+        self._channel = MqttChannel(_PLAYER_CLIENT_ID, REPLY_TOPIC, COMMAND_TOPIC)
         self._session = None
         self._last_seq = 0
 
@@ -155,7 +153,7 @@ class ClientLink:
         self._channel.connect()
 
     def wait_for_request(self):
-        """Blockiert, bis ein neuer, an diesen Slot gerichteter Befehl eintrifft."""
+        """Blockiert, bis ein neuer Befehl eintrifft."""
         while True:
             text = self._channel.receive()
             if text is None:
@@ -166,15 +164,13 @@ class ClientLink:
                 return request
 
     def reply(self, request, value):
-        self._channel.send(encode_reply(request.session, request.seq, self._slot, value))
+        self._channel.send(encode_reply(request.session, request.seq, value))
 
     def disconnect(self):
         self._channel.disconnect()
 
     def _accept(self, request):
-        """Nimmt nur Befehle an, die für uns bestimmt sind und noch nicht bearbeitet wurden."""
-        if not request.is_addressed_to(self._slot):
-            return False
+        """Nimmt nur Befehle an, die noch nicht bearbeitet wurden."""
         if request.session != self._session:  # neuer Spieldurchlauf
             self._session = request.session
             self._last_seq = 0

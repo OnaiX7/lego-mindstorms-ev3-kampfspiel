@@ -23,38 +23,36 @@ class RecordingBody(ConsoleBody):
         self.performed.append(move_id)
 
 
-def play(team_size, seed):
+def play(seed):
     random.seed(seed)
-    fighters = create_fighters(team_size)
-    bodies = [RecordingBody() for _ in fighters]
+    fighters = create_fighters()
+    bodies = [RecordingBody(), RecordingBody()]
     battle = Battle(fighters)
-    Game(fighters, bodies, battle).play()
+    Game(battle, bodies).play()
     return fighters, bodies, battle
 
 
 class GameTest(unittest.TestCase):
-    def test_games_always_finish_with_one_winning_team(self):
-        for team_size in (1, 2):
-            for seed in range(100):
-                fighters, bodies, battle = play(team_size, seed)
-                winner = battle.winning_team()
-                self.assertIsNotNone(winner)
-                for fighter, body in zip(fighters, bodies):
-                    self.assertEqual(body.results, [fighter.team == winner])
+    def test_games_always_finish_with_exactly_one_winner(self):
+        for seed in range(200):
+            fighters, bodies, battle = play(seed)
+            winner = battle.winner()
+            self.assertIsNotNone(winner)
+            self.assertFalse(battle.opponent_of(winner).is_alive)
+            for fighter, body in zip(fighters, bodies):
+                self.assertEqual(body.results, [fighter is winner])
 
-    def test_every_fighter_has_hp_in_range(self):
-        fighters, _, _ = play(2, seed=1)
+    def test_hp_stays_in_range(self):
+        fighters, _, _ = play(seed=1)
         for fighter in fighters:
             self.assertTrue(0 <= fighter.hp <= fighter.max_hp)
 
     def test_full_game_through_protocol_layer(self):
-        for team_size in (1, 2):
-            random.seed(team_size)
-            fighters = create_fighters(team_size)
-            bodies = build_bodies(fighters, human=False, verbose=False)
-            battle = Battle(fighters)
-            Game(fighters, bodies, battle).play()
-            self.assertIsNotNone(battle.winning_team())
+        random.seed(5)
+        fighters = create_fighters()
+        battle = Battle(fighters)
+        Game(battle, build_bodies(fighters, human=False, verbose=False)).play()
+        self.assertIsNotNone(battle.winner())
 
 
 if __name__ == "__main__":

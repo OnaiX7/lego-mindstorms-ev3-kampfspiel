@@ -15,8 +15,6 @@ def outcome(result):
     action = result.action
     if action.move.kind == MoveKind.HEAL:
         return "{} +{} HP".format(action.fighter.name, result.amount)
-    if result.target is None:
-        return "Kein Ziel mehr!"
     if not result.hit:
         return "Daneben!"
     text = "Treffer! {} -{}".format(result.target.name, result.amount)

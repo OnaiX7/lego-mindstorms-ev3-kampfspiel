@@ -10,7 +10,6 @@ class BodyServer:
             Command.PING: self._handle_ping,
             Command.STATUS: self._handle_status,
             Command.CHOOSE_MOVE: self._handle_choose_move,
-            Command.CHOOSE_TARGET: self._handle_choose_target,
             Command.PERFORM: self._handle_perform,
             Command.RESULT: self._handle_result,
         }
@@ -40,9 +39,6 @@ class BodyServer:
 
     def _handle_choose_move(self, args):
         return self._body.choose_move(args)
-
-    def _handle_choose_target(self, args):
-        return self._body.choose_target(args)
 
     def _handle_perform(self, args):
         self._body.perform(args[0])

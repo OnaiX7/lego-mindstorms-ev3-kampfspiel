@@ -1,11 +1,5 @@
 """Zentrale Konstanten des Spiels (bewusst ohne Hardware-Importe)."""
 
-# --- Spielmodi: (Anzeigename, Teamgröße) ---
-GAME_MODES = (
-    ("1 gegen 1", 1),
-    ("2 gegen 2", 2),
-)
-
 # --- Kampfregeln ---
 DAMAGE_VARIANCE = 3  # Schaden schwankt um +/- diesen Wert
 MIN_DAMAGE = 1

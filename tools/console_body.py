@@ -15,27 +15,21 @@ class ConsoleBody(FighterBody):
         self._say("HP {:>3}/{:<3} | {}".format(hp, max_hp, action_text))
 
     def choose_move(self, move_names):
-        return self._choose("Aktion waehlen", move_names)
-
-    def choose_target(self, target_names):
-        return self._choose("Ziel waehlen", target_names)
+        if not self._human:
+            return self._rng.randint(0, len(move_names) - 1)
+        print("[{}] Aktion waehlen:".format(self._label))
+        for number, name in enumerate(move_names, 1):
+            print("  {}) {}".format(number, name))
+        while True:
+            answer = input("> ")
+            if answer.isdigit() and 1 <= int(answer) <= len(move_names):
+                return int(answer) - 1
 
     def perform(self, move_id):
         self._say("   *** fuehrt '{}' aus (Bewegung + Sound) ***".format(move_id))
 
     def show_result(self, has_won):
         self._say("GEWONNEN!" if has_won else "VERLOREN...")
-
-    def _choose(self, title, options):
-        if not self._human:
-            return self._rng.randint(0, len(options) - 1)
-        print("[{}] {}:".format(self._label, title))
-        for number, option in enumerate(options, 1):
-            print("  {}) {}".format(number, option))
-        while True:
-            answer = input("> ")
-            if answer.isdigit() and 1 <= int(answer) <= len(options):
-                return int(answer) - 1
 
     def _say(self, text):
         if self._verbose:

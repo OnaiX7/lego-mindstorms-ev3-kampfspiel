@@ -1,4 +1,4 @@
-"""Körper eines Kämpfers auf einem anderen EV3 (Spielleiter-Seite)."""
+"""Körper des Mitspieler-Kämpfers auf dem anderen EV3 (Spielleiter-Seite)."""
 
 from config import CHOICE_TIMEOUT_MS, PING_TIMEOUT_MS, REPLY_TIMEOUT_MS
 from fighter_body import FighterBody
@@ -8,9 +8,8 @@ from protocol import Command
 class RemoteBody(FighterBody):
     """Übersetzt Methodenaufrufe in MQTT-Befehle und wartet auf die Antwort."""
 
-    def __init__(self, link, slot):
+    def __init__(self, link):
         self._link = link
-        self._slot = slot
 
     def ping(self):
         self._call(Command.PING, [], PING_TIMEOUT_MS)
@@ -21,9 +20,6 @@ class RemoteBody(FighterBody):
     def choose_move(self, move_names):
         return int(self._call(Command.CHOOSE_MOVE, move_names, CHOICE_TIMEOUT_MS))
 
-    def choose_target(self, target_names):
-        return int(self._call(Command.CHOOSE_TARGET, target_names, CHOICE_TIMEOUT_MS))
-
     def perform(self, move_id):
         self._call(Command.PERFORM, [move_id])
 
@@ -31,4 +27,4 @@ class RemoteBody(FighterBody):
         self._call(Command.RESULT, [has_won])
 
     def _call(self, command, args, timeout_ms=REPLY_TIMEOUT_MS):
-        return self._link.call(self._slot, command, args, timeout_ms)
+        return self._link.call(command, args, timeout_ms)

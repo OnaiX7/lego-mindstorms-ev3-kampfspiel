@@ -15,10 +15,6 @@ class FighterBody:
         """Lässt den Spieler eine Attacke wählen. Liefert den Index."""
         raise NotImplementedError
 
-    def choose_target(self, target_names):
-        """Lässt den Spieler ein Ziel wählen. Liefert den Index."""
-        raise NotImplementedError
-
     def perform(self, move_id):
         """Führt Bewegung und Sound der Attacke aus (blockiert bis zum Ende)."""
         raise NotImplementedError

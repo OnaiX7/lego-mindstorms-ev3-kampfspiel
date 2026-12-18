@@ -2,9 +2,8 @@
 
 
 class Fighter:
-    def __init__(self, slot, team, name, max_hp, speed, moves):
-        self.slot = slot    # Platz am Tisch = Index des zugehörigen EV3
-        self.team = team
+    def __init__(self, slot, name, max_hp, speed, moves):
+        self.slot = slot    # 0 = Spielleiter-EV3, 1 = Mitspieler-EV3
         self.name = name
         self.max_hp = max_hp
         self.hp = max_hp

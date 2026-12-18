@@ -17,9 +17,6 @@ class LocalBody(FighterBody):
     def choose_move(self, move_names):
         return self._menu.choose("Aktion waehlen", move_names)
 
-    def choose_target(self, target_names):
-        return self._menu.choose("Ziel waehlen", target_names)
-
     def perform(self, move_id):
         move = get_move(move_id)
         self._robot.perform(move.gesture, move.sound)
