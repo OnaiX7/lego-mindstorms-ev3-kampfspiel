@@ -101,10 +101,12 @@ pip install -r requirements.txt
 python -m web.server
 ```
 
-Dann im Browser <http://127.0.0.1:5000> öffnen. Mit `--host 0.0.0.0` erreichen auch Handys und andere
-PCs im Netz die Seite (z. B. damit jeder Spieler an seinem Gerät steuert); `--port` ändert den Port,
-`--broker 192.168.x.x` die Adresse des MQTT-Brokers (Standard aus `config.py`). Die Seite hat keinen
-Login: `--host 0.0.0.0` nur in einem vertrauten Netz verwenden, denn wer sie öffnet, steuert die Roboter.
+Beim Start zeigt das Programm zwei Adressen: `http://127.0.0.1:5000` für diesen PC und
+`http://<IP-des-PCs>:5000` für Handys und andere PCs im selben WLAN/Netzwerk (z. B. damit jeder Spieler an
+seinem Gerät steuert). Falls die Windows-Firewall fragt, den Zugriff für „Privates Netzwerk" erlauben.
+`--port` ändert den Port, `--broker 192.168.x.x` die Adresse des MQTT-Brokers (Standard aus `config.py`).
+Die Seite hat keinen Login: Wer sie öffnet, steuert die Roboter, also nur in einem vertrauten Netz
+verwenden. Nur für diesen PC: `--host 127.0.0.1`.
 
 **Ablauf:**
 

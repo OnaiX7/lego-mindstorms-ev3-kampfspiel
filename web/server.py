@@ -6,6 +6,7 @@ Die Seite steuert das Spiel; die Roboter-EV3 hängen per MQTT daran (siehe READM
 
 import argparse
 import os
+import socket
 
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -155,10 +156,23 @@ def _character_info(character_id):
     }
 
 
+def lan_address():
+    """Die IP-Adresse dieses PCs im lokalen Netz (es wird kein Paket gesendet), sonst None."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("10.255.255.255", 1))
+        return probe.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        probe.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Webseite für den EV3-Kampf")
-    parser.add_argument("--host", default="127.0.0.1",
-                        help="Adresse, an der die Seite lauscht; 0.0.0.0 erlaubt Zugriff aus dem Netz")
+    parser.add_argument("--host", default="0.0.0.0",
+                        help="Adresse, an der die Seite lauscht (Standard 0.0.0.0: auch aus dem Netz "
+                             "erreichbar; 127.0.0.1: nur dieser PC)")
     parser.add_argument("--port", type=int, default=5000)
     parser.add_argument("--broker", default=config.MQTT_BROKER_IP,
                         help="IP-Adresse des MQTT-Brokers (Standard: config.py)")
@@ -170,8 +184,14 @@ def main():
         return PcHostLink(slot, host=arguments.broker)
 
     app = create_app(MatchManager(create_link, speed=arguments.speed))
-    print("Webseite: http://{}:{}".format(
-        "127.0.0.1" if arguments.host == "0.0.0.0" else arguments.host, arguments.port))
+    if arguments.host == "0.0.0.0":
+        print("Webseite auf diesem PC:  http://127.0.0.1:{}".format(arguments.port))
+        address = lan_address()
+        if address:
+            print("Webseite im Netzwerk:    http://{}:{}   (für Handys und andere PCs)".format(address, arguments.port))
+        print("Achtung: Die Seite hat keinen Login. Nur in einem vertrauten Netz verwenden.")
+    else:
+        print("Webseite: http://{}:{}".format(arguments.host, arguments.port))
     app.run(host=arguments.host, port=arguments.port, threaded=True)
 
 
