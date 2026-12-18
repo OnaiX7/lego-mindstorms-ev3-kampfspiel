@@ -24,4 +24,6 @@ POLL_INTERVAL_MS = 20
 PING_TIMEOUT_MS = 5000
 REPLY_TIMEOUT_MS = 15000
 CHOICE_TIMEOUT_MS = 120000  # So lange darf ein Spieler für eine Auswahl brauchen
+OUTCOME_PAUSE_MS = 1500           # So lange bleibt das Ergebnis einer Aktion lesbar
+COMPUTER_ACTION_PAUSE_MS = 1200   # "Handlungszeit" des Computers (hat keinen Roboter)
 ERROR_DISPLAY_MS = 5000

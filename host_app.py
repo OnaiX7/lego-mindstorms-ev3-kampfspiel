@@ -1,5 +1,7 @@
 """Programmablauf des Spielleiters: Mitspieler finden und das Spiel laufen lassen."""
 
+from pybricks.tools import wait
+
 from battle import Battle
 from game import Game
 from mqtt_link import HostLink
@@ -14,7 +16,7 @@ def run_host(local_body, screen, menu):
     link.connect()
     try:
         remote_body = _wait_for_player(link, screen)
-        Game(Battle(create_fighters()), [local_body, remote_body]).play()
+        Game(Battle(create_fighters()), [local_body, remote_body], wait).play()
         menu.wait_for_confirm()
     finally:
         link.send_end()

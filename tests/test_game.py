@@ -2,6 +2,7 @@ import random
 import unittest
 
 from battle import Battle
+from config import OUTCOME_PAUSE_MS
 from game import Game
 from roster import create_fighters
 from tools.console_body import ConsoleBody
@@ -47,11 +48,28 @@ class GameTest(unittest.TestCase):
         for fighter in fighters:
             self.assertTrue(0 <= fighter.hp <= fighter.max_hp)
 
+    def test_every_action_is_followed_by_a_pause(self):
+        pauses = []
+        random.seed(2)
+        battle = Battle(create_fighters())
+        bodies = [RecordingBody(), RecordingBody()]
+        Game(battle, bodies, pauses.append).play()
+        performed = len(bodies[0].performed) + len(bodies[1].performed)
+        self.assertGreater(performed, 0)
+        self.assertEqual(pauses, [OUTCOME_PAUSE_MS] * performed)
+
     def test_full_game_through_protocol_layer(self):
         random.seed(5)
         fighters = create_fighters()
         battle = Battle(fighters)
         Game(battle, build_bodies(fighters, human=False, verbose=False)).play()
+        self.assertIsNotNone(battle.winner())
+
+    def test_full_game_against_computer(self):
+        random.seed(6)
+        fighters = create_fighters()
+        battle = Battle(fighters)
+        Game(battle, build_bodies(fighters, human=False, verbose=False, solo=True)).play()
         self.assertIsNotNone(battle.winner())
 
 

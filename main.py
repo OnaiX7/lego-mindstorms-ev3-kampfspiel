@@ -1,5 +1,5 @@
 #!/usr/bin/env pybricks-micropython
-"""Einstiegspunkt. Dasselbe Programm läuft auf allen EV3: Rolle im Menü wählen."""
+"""Einstiegspunkt. Dasselbe Programm läuft auf allen EV3: Spielmodus im Menü wählen."""
 
 from pybricks.hubs import EV3Brick
 from pybricks.tools import wait
@@ -12,8 +12,14 @@ from ev3_screen import Ev3Screen
 from host_app import run_host
 from local_body import LocalBody
 from protocol import LinkError
+from solo_app import run_solo
 
-_ROLES = ("Spielleiter", "Mitspieler")
+# (Menütext, Programmablauf) -- alle Abläufe haben dieselbe Signatur
+_MODES = (
+    ("Gegen Computer", run_solo),
+    ("2 EV3: Spielleiter", run_host),
+    ("2 EV3: Mitspieler", run_client),
+)
 
 
 def main():
@@ -21,11 +27,10 @@ def main():
     screen = Ev3Screen(ev3)
     menu = ButtonMenu(ev3, screen)
     local_body = LocalBody(Ev3Robot(ev3), screen, menu)
+    labels = [label for label, _ in _MODES]
+    _, run_mode = _MODES[menu.choose("Spielmodus", labels)]
     try:
-        if menu.choose("Rolle waehlen", _ROLES) == 0:
-            run_host(local_body, screen, menu)
-        else:
-            run_client(local_body, screen, menu)
+        run_mode(local_body, screen, menu)
     except (LinkError, OSError) as error:
         screen.show_message(["Verbindungsfehler", str(error)])
         wait(ERROR_DISPLAY_MS)

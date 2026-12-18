@@ -3,16 +3,7 @@ import unittest
 from battle import Battle, PlannedAction
 from moves import get_move
 from roster import create_fighters
-
-
-class ScriptedRng:
-    """Liefert vorgegebene Zufallswerte in fester Reihenfolge."""
-
-    def __init__(self, *values):
-        self._values = list(values)
-
-    def randint(self, low, high):
-        return self._values.pop(0)
+from tests.helpers import ScriptedRng
 
 
 def make_battle(rng=None):

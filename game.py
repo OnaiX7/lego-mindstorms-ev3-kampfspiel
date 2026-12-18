@@ -2,14 +2,23 @@
 
 import messages
 from battle import PlannedAction
+from config import OUTCOME_PAUSE_MS
+
+
+def _no_pause(milliseconds):
+    pass
 
 
 class Game:
-    def __init__(self, battle, bodies):
-        """`bodies[i]` ist der Körper des Kämpfers mit `slot == i`."""
+    def __init__(self, battle, bodies, pause=_no_pause):
+        """`bodies[i]` ist der Körper des Kämpfers mit `slot == i`.
+
+        `pause(ms)` gibt den Spielern Zeit, das Ergebnis zu lesen (auf dem EV3: `wait`).
+        """
         self._battle = battle
         self._fighters = battle.fighters
         self._bodies = bodies
+        self._pause = pause
         self._round = 0
 
     def play(self):
@@ -37,6 +46,7 @@ class Game:
         self._bodies[action.fighter.slot].perform(action.move.id)
         result = self._battle.resolve(action)
         self._show_same_status(messages.outcome(result))
+        self._pause(OUTCOME_PAUSE_MS)
 
     def _show_same_status(self, text):
         self._show_status(lambda viewer: text)
